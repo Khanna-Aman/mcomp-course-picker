@@ -8,8 +8,10 @@ import type { Day } from './types';
  * Every date here was read from the NUS academic calendar PDF
  * (nus.edu.sg/registrar/docs/default-source/calendar/ay2026-2027.pdf) and is
  * listed with its quote on the Rules page under the fact ids below, except
- * one: the calendar does not print the date of Chinese New Year eve, so the
- * day before Chinese New Year is this site's own arithmetic (listed: false). NUSMods
+ * two, which are this site's own arithmetic (listed: false): the calendar does
+ * not print the date of Chinese New Year eve, so the day before Chinese New
+ * Year is worked out; and it marks Sunday 7 February 2027 with "The following
+ * Monday will be a public holiday" without printing that Monday's date. NUSMods
  * numbers teaching weeks 1 to 13 and gives no dates, so this file is what turns
  * "week 8" into "Wed 10 Mar 2027".
  */
@@ -68,8 +70,9 @@ export const HOLIDAYS: readonly Holiday[] = [
   {
     date: '2027-02-08',
     name: 'Public holiday, the Monday after Chinese New Year',
-    effect: NO_CLASSES,
-    listed: true,
+    effect:
+      "The calendar says the Monday after Chinese New Year will be a public holiday, and that there are no classes on public holidays; instructors advise on any make-up class. It does not print the Monday's date: this date is this site's own arithmetic.",
+    listed: false,
   },
   { date: '2027-03-10', name: 'Hari Raya Puasa', effect: NO_CLASSES, listed: true },
   {

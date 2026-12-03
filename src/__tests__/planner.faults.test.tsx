@@ -325,6 +325,17 @@ describe('sentences that say only what the data says', () => {
     expect(within(status()).queryByText(/calendar lists as/)).not.toBeInTheDocument();
   });
 
+  it('does not say the calendar lists the Monday after Chinese New Year, whose date it does not print', () => {
+    // Week 5 only: Mon 8 Feb 2027.
+    renderPlanner('c=FT5008&b=Monday|1800|1900|5|Shift');
+    expect(
+      within(status()).getByText(
+        'First on Mon 8 Feb 2027, in week 5 (Public holiday, the Monday after Chinese New Year).',
+      ),
+    ).toBeInTheDocument();
+    expect(within(status()).queryByText(/calendar lists as/)).not.toBeInTheDocument();
+  });
+
   it('says a clash first falls on a date the calendar lists', () => {
     // Week 10 is the only week both meet: Fri 26 Mar 2027, Good Friday.
     renderPlanner('c=FT5006&b=Friday|1500|1700|10|Shift');

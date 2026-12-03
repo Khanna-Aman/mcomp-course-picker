@@ -71,7 +71,16 @@ describe('Semester 2 AY2026/27 calendar', () => {
     expect(before?.listed).toBe(false);
     expect(before?.name).not.toMatch(/eve/i);
     expect(before?.effect).toMatch(/does not print the eve's date: this date is this site's own arithmetic/);
-    for (const h of HOLIDAYS) if (h.date !== '2027-02-05') expect(h.listed, h.name).toBe(true);
+  });
+
+  it('marks the Monday after Chinese New Year as this site arithmetic: the calendar prints no date for it', () => {
+    // The calendar prints only "* The following Monday will be a public holiday." against Sun 7 Feb 2027.
+    const monday = holidayOn(5, 'Monday');
+    expect(monday?.date).toBe('2027-02-08');
+    expect(monday?.listed).toBe(false);
+    expect(monday?.effect).toMatch(/does not print the Monday's date: this date is this site's own arithmetic/);
+    const arithmetic = new Set(['2027-02-05', '2027-02-08']);
+    for (const h of HOLIDAYS) expect(h.listed, h.name).toBe(!arithmetic.has(h.date));
   });
 
   it('says of NUS Well-Being Day only what the calendar prints, and gives no advice', () => {
