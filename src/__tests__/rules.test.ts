@@ -1,0 +1,99 @@
+import { factsBySection, hostOf, notesFor, onlyFromNusmods } from '../lib/facts';
+import type { Fact, FactFile } from '../lib/facts';
+import { countFacts, resolveAnchor, sectionViews } from '../views/rules/logic';
+
+const fact = (id: string, over: Partial<Fact> = {}): Fact => ({
+  id,
+  section: 'structure',
+  topic: `Topic ${id}`,
+  statement: `Statement ${id}.`,
+  core: false,
+  status: 'sourced',
+  caveat: '',
+  sources: [{ url: 'https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/', locator: 'Section A', quote: 'Quoted.' }],
+  seeAlso: [],
+  ...over,
+});
+
+const file: FactFile = {
+  readOn: '2026-12-03',
+  facts: [
+    fact('a-detail'),
+    fact('b-core', { core: true, statement: 'Annex A says at most two level 4000 courses.' }),
+    fact('c-reg', { section: 'coursereg', core: true, caveat: 'Round 1 only.' }),
+    fact('d-cal', { section: 'calendar-policy' }),
+  ],
+  courseNotes: [
+    { id: 'n1', code: 'IT5003', note: 'A note.', sources: [] },
+    { id: 'n2', code: 'IT5002', note: 'Another.', sources: [] },
+  ],
+  openQuestions: [{ section: 'coursereg', question: 'Which round?', why: 'It matters.', where: 'Ask.', related: [] }],
+};
+
+describe('fact file helpers', () => {
+  it('groups by section with core facts first', () => {
+    const by = factsBySection(file);
+    expect(by.get('structure')?.map((f) => f.id)).toEqual(['b-core', 'a-detail']);
+    expect(by.get('data')).toEqual([]);
+  });
+
+  it('finds the notes for one course', () => {
+    expect(notesFor(file, 'IT5003').map((n) => n.note)).toEqual(['A note.']);
+    expect(notesFor(file, 'CS5242')).toEqual([]);
+  });
+
+  it('knows when a row rests on NUSMods alone', () => {
+    const src = (url: string) => ({ url, locator: '', quote: 'q' });
+    expect(onlyFromNusmods([src('https://api.nusmods.com/v2/2026-2027/modules/IT5003.json')])).toBe(true);
+    expect(
+      onlyFromNusmods([
+        src('https://nusmods.com/courses/IT5003'),
+        src('https://github.com/nusmodifications/nusmods/blob/master/x.ts'),
+      ]),
+    ).toBe(true);
+    expect(
+      onlyFromNusmods([src('https://nusmods.com/faq'), src('https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/')]),
+    ).toBe(false);
+    expect(onlyFromNusmods([src('https://github.com/someone-else/nusmods')])).toBe(false);
+    expect(onlyFromNusmods([src('https://nusmods.com.example.org/x')])).toBe(false);
+    expect(onlyFromNusmods([src('not a url')])).toBe(false);
+    expect(onlyFromNusmods([])).toBe(false);
+  });
+
+  it('shows a short host for a source and nothing for a bad URL', () => {
+    expect(hostOf('https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/')).toBe('comp.nus.edu.sg');
+    expect(hostOf('not a url')).toBe('');
+  });
+});
+
+describe('sectionViews', () => {
+  it('keeps the fixed section order, splits core from detail and drops empty sections', () => {
+    const views = sectionViews(file, '');
+    expect(views.map((v) => v.key)).toEqual(['structure', 'coursereg', 'calendar-policy']);
+    expect(views[0].core.map((f) => f.id)).toEqual(['b-core']);
+    expect(views[0].detail.map((f) => f.id)).toEqual(['a-detail']);
+    expect(views[1].open).toHaveLength(1);
+    expect(countFacts(views)).toBe(4);
+  });
+
+  it('searches topic, statement, caveat and id, every word required, any case', () => {
+    expect(countFacts(sectionViews(file, 'LEVEL 4000'))).toBe(1);
+    expect(countFacts(sectionViews(file, 'round'))).toBe(1);
+    expect(countFacts(sectionViews(file, 'level round'))).toBe(0);
+    expect(countFacts(sectionViews(file, '  '))).toBe(4);
+  });
+
+  it('hides open questions while a search is active', () => {
+    expect(sectionViews(file, 'round')[0].open).toEqual([]);
+  });
+});
+
+describe('resolveAnchor', () => {
+  it('resolves a fact id, a section and nothing else', () => {
+    expect(resolveAnchor(file, 'b-core')).toMatchObject({ kind: 'fact', fact: { id: 'b-core' } });
+    expect(resolveAnchor(file, 'section-coursereg')).toEqual({ kind: 'section', key: 'coursereg' });
+    expect(resolveAnchor(file, 'section-toString')).toEqual({ kind: 'none' });
+    expect(resolveAnchor(file, 'missing')).toEqual({ kind: 'none' });
+    expect(resolveAnchor(file, null)).toEqual({ kind: 'none' });
+  });
+});
