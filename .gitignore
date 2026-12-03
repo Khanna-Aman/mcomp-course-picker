@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.eslintcache
+.env
+.env.*
+*.local
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+# Raw NUSMods responses kept between local runs of the data script
+.cache/
