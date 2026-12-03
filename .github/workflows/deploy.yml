@@ -1,0 +1,77 @@
+name: Deploy
+
+# Publishes the site to GitHub Pages on every push to main, and once a day so
+# the timetable snapshot follows NUSMods without anyone at a keyboard.
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # 21:17 UTC is 05:17 in Singapore.
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Refresh data and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The script writes nothing unless every record loads and validates. If
+      # it fails, the committed snapshot ships and the page shows its older date.
+      - name: Refresh the NUSMods snapshot
+        run: npm run data || echo "::warning::NUSMods refresh failed. Shipping the committed snapshot."
+
+      - name: TypeScript strict check
+        run: npm run typecheck
+
+      - name: Run Vitest suite
+        run: npm run test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
