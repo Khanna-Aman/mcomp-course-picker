@@ -1,0 +1,508 @@
+{
+  "cards": [
+    {
+      "code": "CS4211",
+      "topics": ["software-engineering", "algorithms-theory"]
+    },
+    {
+      "code": "CS4212",
+      "topics": ["programming-languages"]
+    },
+    {
+      "code": "CS4215",
+      "topics": ["programming-languages"]
+    },
+    {
+      "code": "CS4218",
+      "topics": ["software-engineering"]
+    },
+    {
+      "code": "CS4220",
+      "topics": ["bioinformatics", "machine-learning"]
+    },
+    {
+      "code": "CS4221",
+      "topics": ["databases"]
+    },
+    {
+      "code": "CS4222",
+      "topics": ["networks", "robotics-iot"]
+    },
+    {
+      "code": "CS4223",
+      "topics": ["operating-systems", "distributed-systems"]
+    },
+    {
+      "code": "CS4224",
+      "topics": ["databases", "distributed-systems"]
+    },
+    {
+      "code": "CS4225",
+      "topics": ["data-engineering", "distributed-systems"]
+    },
+    {
+      "code": "CS4226",
+      "topics": ["networks"]
+    },
+    {
+      "code": "CS4230",
+      "topics": ["cryptography", "algorithms-theory", "security"]
+    },
+    {
+      "code": "CS4231",
+      "topics": ["distributed-systems", "algorithms-theory"]
+    },
+    {
+      "code": "CS4234",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS4236",
+      "topics": ["cryptography", "security"]
+    },
+    {
+      "code": "CS4238",
+      "topics": ["security", "networks"]
+    },
+    {
+      "code": "CS4239",
+      "topics": ["security", "software-engineering"]
+    },
+    {
+      "code": "CS4240",
+      "topics": ["hci-design", "graphics-games"]
+    },
+    {
+      "code": "CS4243",
+      "topics": ["computer-vision", "machine-learning"]
+    },
+    {
+      "code": "CS4246",
+      "topics": ["reinforcement-learning", "ai-agents", "machine-learning"]
+    },
+    {
+      "code": "CS4247",
+      "topics": ["graphics-games"]
+    },
+    {
+      "code": "CS4248",
+      "topics": ["nlp-llm", "deep-learning"]
+    },
+    {
+      "code": "CS4249",
+      "topics": ["hci-design", "data-analytics"]
+    },
+    {
+      "code": "CS4261",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS4262",
+      "topics": ["machine-learning", "distributed-systems"]
+    },
+    {
+      "code": "CS4263",
+      "topics": ["machine-learning", "algorithms-theory", "reinforcement-learning"]
+    },
+    {
+      "code": "CS4268",
+      "topics": ["quantum", "algorithms-theory", "cryptography"]
+    },
+    {
+      "code": "CS4277",
+      "topics": ["computer-vision", "robotics-iot"]
+    },
+    {
+      "code": "CS4278",
+      "topics": ["robotics-iot", "machine-learning"]
+    },
+    {
+      "code": "CS4330",
+      "topics": ["bioinformatics", "algorithms-theory"]
+    },
+    {
+      "code": "CS4350",
+      "topics": ["graphics-games", "software-engineering"]
+    },
+    {
+      "code": "CS4352",
+      "topics": ["security", "governance-law-ethics"]
+    },
+    {
+      "code": "CS4353",
+      "topics": ["hci-design", "software-engineering"]
+    },
+    {
+      "code": "CS4354",
+      "topics": ["software-engineering", "machine-learning", "ai-agents"]
+    },
+    {
+      "code": "CS4430",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5218",
+      "topics": ["programming-languages", "software-engineering"]
+    },
+    {
+      "code": "CS5223",
+      "topics": ["distributed-systems", "operating-systems"]
+    },
+    {
+      "code": "CS5224",
+      "topics": ["cloud"]
+    },
+    {
+      "code": "CS5228",
+      "topics": ["data-analytics", "machine-learning"]
+    },
+    {
+      "code": "CS5229",
+      "topics": ["networks"]
+    },
+    {
+      "code": "CS5230",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5231",
+      "topics": ["security", "operating-systems"]
+    },
+    {
+      "code": "CS5233",
+      "topics": ["distributed-systems"]
+    },
+    {
+      "code": "CS5234",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5239",
+      "topics": ["operating-systems"]
+    },
+    {
+      "code": "CS5240",
+      "topics": ["computer-vision", "graphics-games"]
+    },
+    {
+      "code": "CS5242",
+      "topics": ["deep-learning", "machine-learning"]
+    },
+    {
+      "code": "CS5246",
+      "topics": ["nlp-llm", "machine-learning"]
+    },
+    {
+      "code": "CS5250",
+      "topics": ["operating-systems"]
+    },
+    {
+      "code": "CS5260",
+      "topics": ["deep-learning", "machine-learning"]
+    },
+    {
+      "code": "CS5272",
+      "topics": ["robotics-iot", "operating-systems"]
+    },
+    {
+      "code": "CS5275",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5284",
+      "topics": ["machine-learning", "deep-learning"]
+    },
+    {
+      "code": "CS5321",
+      "topics": ["security", "networks"]
+    },
+    {
+      "code": "CS5322",
+      "topics": ["security", "databases"]
+    },
+    {
+      "code": "CS5330",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5332",
+      "topics": ["security", "machine-learning"]
+    },
+    {
+      "code": "CS5339",
+      "topics": ["machine-learning", "algorithms-theory"]
+    },
+    {
+      "code": "CS5340",
+      "topics": ["machine-learning"]
+    },
+    {
+      "code": "CS5343",
+      "topics": ["graphics-games"]
+    },
+    {
+      "code": "CS5344",
+      "topics": ["data-analytics", "data-engineering"]
+    },
+    {
+      "code": "CS5346",
+      "topics": ["data-analytics", "hci-design"]
+    },
+    {
+      "code": "CS5421",
+      "topics": ["databases"]
+    },
+    {
+      "code": "CS5422",
+      "topics": ["networks", "robotics-iot"]
+    },
+    {
+      "code": "CS5424",
+      "topics": ["databases", "distributed-systems"]
+    },
+    {
+      "code": "CS5425",
+      "topics": ["data-engineering", "distributed-systems"]
+    },
+    {
+      "code": "CS5430",
+      "topics": ["cryptography", "algorithms-theory", "security"]
+    },
+    {
+      "code": "CS5439",
+      "topics": ["security", "software-engineering"]
+    },
+    {
+      "code": "CS5446",
+      "topics": ["reinforcement-learning", "ai-agents", "machine-learning"]
+    },
+    {
+      "code": "CS5461",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "CS5462",
+      "topics": ["machine-learning", "distributed-systems"]
+    },
+    {
+      "code": "CS5477",
+      "topics": ["computer-vision", "robotics-iot"]
+    },
+    {
+      "code": "CS5478",
+      "topics": ["robotics-iot", "machine-learning"]
+    },
+    {
+      "code": "CS5562",
+      "topics": ["machine-learning", "security", "governance-law-ethics"]
+    },
+    {
+      "code": "IS4010",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS4100",
+      "topics": ["software-engineering", "digital-business"]
+    },
+    {
+      "code": "IS4108",
+      "topics": ["software-engineering", "machine-learning", "governance-law-ethics"]
+    },
+    {
+      "code": "IS4151",
+      "topics": ["robotics-iot", "machine-learning", "cloud"]
+    },
+    {
+      "code": "IS4226",
+      "topics": ["fintech", "machine-learning"]
+    },
+    {
+      "code": "IS4228",
+      "topics": ["fintech", "digital-business"]
+    },
+    {
+      "code": "IS4231",
+      "topics": ["security", "governance-law-ethics"]
+    },
+    {
+      "code": "IS4233",
+      "topics": ["governance-law-ethics", "digital-business"]
+    },
+    {
+      "code": "IS4234",
+      "topics": ["governance-law-ethics", "fintech"]
+    },
+    {
+      "code": "IS4236",
+      "topics": ["cloud", "digital-business"]
+    },
+    {
+      "code": "IS4238",
+      "topics": ["security", "governance-law-ethics", "digital-business"]
+    },
+    {
+      "code": "IS4243",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS4246",
+      "topics": ["governance-law-ethics", "digital-business"]
+    },
+    {
+      "code": "IS4250",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS4261",
+      "topics": ["digital-business", "data-analytics"]
+    },
+    {
+      "code": "IS4262",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS4301",
+      "topics": ["software-engineering", "cloud"]
+    },
+    {
+      "code": "IS4302",
+      "topics": ["fintech", "distributed-systems", "digital-business"]
+    },
+    {
+      "code": "IS4303",
+      "topics": ["fintech", "digital-business"]
+    },
+    {
+      "code": "IS4400",
+      "topics": ["hci-design", "governance-law-ethics"]
+    },
+    {
+      "code": "IS4401",
+      "topics": ["nlp-llm", "deep-learning", "digital-business"]
+    },
+    {
+      "code": "IS4402",
+      "topics": ["deep-learning", "nlp-llm", "computer-vision"]
+    },
+    {
+      "code": "IS4403",
+      "topics": ["ai-agents", "nlp-llm", "digital-business"]
+    },
+    {
+      "code": "IS5002",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5003",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5005",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5007",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5008",
+      "topics": ["security", "governance-law-ethics"]
+    },
+    {
+      "code": "IS5009",
+      "topics": ["fintech"]
+    },
+    {
+      "code": "IS5010",
+      "topics": ["governance-law-ethics"]
+    },
+    {
+      "code": "IS5116",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5126",
+      "topics": ["data-analytics", "machine-learning"]
+    },
+    {
+      "code": "IS5128",
+      "topics": ["digital-business"]
+    },
+    {
+      "code": "IS5151",
+      "topics": ["security", "governance-law-ethics"]
+    },
+    {
+      "code": "IS5152",
+      "topics": ["data-analytics", "machine-learning"]
+    },
+    {
+      "code": "IS5451",
+      "topics": ["robotics-iot", "machine-learning", "cloud"]
+    },
+    {
+      "code": "IT5001",
+      "topics": ["software-engineering", "programming-languages"]
+    },
+    {
+      "code": "IT5002",
+      "topics": ["operating-systems"]
+    },
+    {
+      "code": "IT5003",
+      "topics": ["algorithms-theory"]
+    },
+    {
+      "code": "IT5004",
+      "topics": ["software-engineering"]
+    },
+    {
+      "code": "IT5005",
+      "topics": ["machine-learning", "algorithms-theory"]
+    },
+    {
+      "code": "IT5006",
+      "topics": ["data-analytics", "machine-learning"]
+    },
+    {
+      "code": "IT5007",
+      "topics": ["software-engineering", "cloud"]
+    },
+    {
+      "code": "IT5008",
+      "topics": ["databases"]
+    },
+    {
+      "code": "IT5009",
+      "topics": ["ai-agents", "nlp-llm"]
+    },
+    {
+      "code": "IT5010",
+      "topics": ["machine-learning", "algorithms-theory"]
+    },
+    {
+      "code": "IT5100A",
+      "topics": ["programming-languages"]
+    },
+    {
+      "code": "IT5100B",
+      "topics": ["data-engineering", "distributed-systems"]
+    },
+    {
+      "code": "IT5100C",
+      "topics": ["databases"]
+    },
+    {
+      "code": "IT5100D",
+      "topics": ["networks", "software-engineering"]
+    },
+    {
+      "code": "IT5100E",
+      "topics": ["security", "software-engineering"]
+    },
+    {
+      "code": "IT5100F",
+      "topics": ["data-analytics", "machine-learning"]
+    }
+  ]
+}
