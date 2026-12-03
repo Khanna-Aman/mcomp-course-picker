@@ -58,6 +58,46 @@ describe('the footer', () => {
       'This browser is not letting the site save your plan or the courses you marked as taken, so they last until you close or reload this page.',
     );
   });
+
+  it('says nothing about when the author is away', async () => {
+    await showApp();
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent(/away/i);
+  });
+});
+
+describe('the site notice', () => {
+  // Only the clock is faked; timers stay real so the page still loads.
+  afterEach(() => vi.useRealTimers());
+  const now = (sgt: string) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(sgt));
+  };
+
+  it('is absent while the snapshot is fresh', async () => {
+    now('2026-12-04T10:00:00+08:00'); // the fixture snapshot is from 3 Dec 2026
+    await showApp();
+    expect(screen.queryByRole('note', { name: 'Site notice' })).not.toBeInTheDocument();
+  });
+
+  it('dates an old snapshot on every page and points to NUSMods', async () => {
+    now('2026-12-07T10:00:00+08:00');
+    await showApp('#/rules');
+    const notice = screen.getByRole('note', { name: 'Site notice' });
+    expect(notice).toHaveTextContent('The timetable snapshot is from 3 Dec 2026, more than 3 days ago.');
+    expect(notice).toHaveTextContent('The daily refresh from NUSMods may have stopped.');
+    expect(within(notice).getByRole('link', { name: 'NUSMods' })).toHaveAttribute('href', 'https://nusmods.com');
+  });
+
+  it('says the site is no longer updated once registration is over, in place of the snapshot warning', async () => {
+    now('2027-01-27T00:00:00+08:00');
+    await showApp();
+    const notice = screen.getByRole('note', { name: 'Site notice' });
+    expect(notice).toHaveTextContent(
+      'This site is no longer updated. It was built for AY2026/27 Semester 2 course registration.',
+    );
+    expect(notice).not.toHaveTextContent(/snapshot/);
+    expect(notice).not.toHaveTextContent(/official/i);
+  });
 });
 
 describe('the Rules page', () => {

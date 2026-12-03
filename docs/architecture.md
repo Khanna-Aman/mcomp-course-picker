@@ -48,7 +48,7 @@ Pages never state a rule in their own words. The Rules page renders the rows. Th
 
 ## Calendar (`src/lib/calendar.ts`)
 
-NUSMods numbers teaching weeks and gives no dates. The Monday of each teaching week and the holidays inside the teaching weeks were read from the NUS academic calendar PDF and are listed as rows in the fact base. One date is the site's own arithmetic: the calendar gives an end time for classes on Chinese New Year eve but prints no date for the eve, so the day before Chinese New Year is marked as that, with `listed: false`. The planner uses them to print real dates and to mark a lesson that falls on a listed holiday.
+NUSMods numbers teaching weeks and gives no dates. The Monday of each teaching week and the holidays inside the teaching weeks were read from the NUS academic calendar PDF and are listed as rows in the fact base. Two dates are the site's own arithmetic, each with `listed: false`: the calendar gives an end time for classes on Chinese New Year eve but prints no date for the eve, so the day before Chinese New Year is marked as that; and it says "The following Monday will be a public holiday" against Sunday 7 February 2027 without printing that Monday's date. The planner uses them to print real dates and to mark a lesson that falls on a listed holiday.
 
 ## The plan (`src/lib/plan.ts`, `src/state/`)
 
@@ -66,4 +66,8 @@ The page was once called the quiz; the code keeps that name. Its address is `#/s
 
 ## Deployment
 
-`deploy.yml` runs on every push to `main` and once a day: refresh the snapshot, typecheck, test, build, publish to GitHub Pages. GitHub turns the daily run off in a public repository after 60 days with no repository activity. The site uses hash routes and a relative base path, so it works from any path on a static host. A content security policy is injected into production builds as a `<meta>` tag (`default-src 'self'`); the page loads nothing from another origin.
+`deploy.yml` runs on every push to `main` and once a day: refresh the snapshot, typecheck, test, build, publish to GitHub Pages. GitHub turns the daily run off in a public repository after 60 days with no repository activity.
+
+Nobody maintains the site, so two notices (`src/lib/notices.ts`) are worked out in the reader's browser from the clock, with no rebuild: every page warns when the snapshot is more than `SITE.staleAfterDays` days old (3), and from `SITE.retiredFrom` (Wed 27 Jan 2027, the day after the last Semester 2 registration date the site lists) every page says the site is no longer updated, in place of the snapshot warning. A snapshot with no readable date counts as old.
+
+The site uses hash routes and a relative base path, so it works from any path on a static host. A content security policy is injected into production builds as a `<meta>` tag (`default-src 'self'`); the page loads nothing from another origin.

@@ -9,8 +9,14 @@ export const SITE = {
   intake: 'August 2026 intake, full-time',
   acadYear: 'AY2026/27',
   semester: 2 as const,
-  /** Error reports are not read before this date (ISO, Singapore time). The footer says so until then. */
-  awayUntil: '2026-12-28',
+  /** Every page warns when the NUSMods snapshot is older than this. The deploy refreshes it once a day. */
+  staleAfterDays: 3,
+  /**
+   * From this date (ISO, Singapore time) every page says the site is no longer updated: the day after the
+   * last Semester 2 registration date the site lists, the Add/Change Tutorial Class appeal to 18:00 on
+   * Tuesday 26 January 2027 (fact coursereg-appeal-tutorial-class).
+   */
+  retiredFrom: '2027-01-27',
   author: 'Aman Khanna',
 };
 

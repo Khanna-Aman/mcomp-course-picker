@@ -62,7 +62,9 @@ export function About() {
             </ExternalLink>{' '}
             says that in a public repository, scheduled runs like this are turned off when there has been no repository
             activity for 60 days. If a refresh fails, it falls back to the snapshot saved with the code, which can be
-            older, and the date above shows its age.
+            older, and the date above shows its age. When the snapshot is more than {SITE.staleAfterDays} days old,
+            every page says so. From {dateStamp(`${SITE.retiredFrom}T00:00:00+08:00`)}, the day after the last Semester{' '}
+            {SITE.semester} registration date this site lists, every page says the site is no longer updated.
             <FromFacts id="data-nusmods-status" />
           </dd>
           <dt>Rules</dt>

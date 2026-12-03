@@ -6,6 +6,7 @@ import { useRouteFocus } from './hooks/useRouteFocus';
 import { useTheme } from './hooks/useTheme';
 import type { Theme } from './hooks/useTheme';
 import { dateStamp } from './lib/format';
+import { dataNotice } from './lib/notices';
 import { buildHash } from './lib/route';
 import type { Route, View } from './lib/route';
 import { StoreProvider } from './state/StoreProvider';
@@ -64,9 +65,36 @@ function Notice() {
   );
 }
 
+/** Says so on every page when the timetable snapshot is old, or once the registration this site was built for is over. */
+function DataNotice() {
+  const { catalogue } = useStore();
+  const notice = dataNotice(Date.now(), catalogue.generatedAt);
+  if (!notice) return null;
+  return (
+    <div className="status warn site-notice" role="note" aria-label="Site notice">
+      {notice.kind === 'retired' ? (
+        <p>
+          <strong>This site is no longer updated.</strong> It was built for {SITE.acadYear} Semester {SITE.semester}{' '}
+          course registration. Its timetables, rules and dates may be out of date: check{' '}
+          <a href="https://nusmods.com">NUSMods</a> and the NUS and School of Computing pages instead.
+        </p>
+      ) : (
+        <p>
+          <strong>
+            {notice.fetched
+              ? `The timetable snapshot is from ${notice.fetched}, more than ${SITE.staleAfterDays} days ago.`
+              : 'The timetable snapshot has no readable date.'}
+          </strong>{' '}
+          The daily refresh from NUSMods may have stopped. Check class and exam times on{' '}
+          <a href="https://nusmods.com">NUSMods</a> before you register.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Footer({ route }: { route: Route }) {
   const { catalogue, planSaved } = useStore();
-  const away = Date.now() < Date.parse(`${SITE.awayUntil}T00:00:00+08:00`);
   return (
     <footer className="footer">
       <p>
@@ -84,9 +112,6 @@ function Footer({ route }: { route: Route }) {
           Report an error
         </a>
         .
-        {away
-          ? ` The author is away until ${dateStamp(`${SITE.awayUntil}T00:00:00+08:00`)}; reports are read after that.`
-          : ''}
       </p>
       <p>
         Not affiliated with, endorsed by or checked by the National University of Singapore.{' '}
@@ -127,6 +152,7 @@ export function App() {
         {state.status === 'ready' ? (
           <StoreProvider catalogue={state.catalogue} route={route}>
             <Masthead route={route} />
+            <DataNotice />
             <main id="main" ref={main}>
               <CurrentView route={route} />
             </main>
