@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GroupBadge } from '../../components/GroupBadge';
 import { ReportLink } from '../../components/ReportLink';
+import { TakenBadge } from '../../components/TakenBadge';
+import { TOPICS } from '../../lib/cards';
+import type { Card, Topic } from '../../lib/cards';
 import type { Fit } from '../../lib/fit';
 import type { Ranked } from '../../lib/quiz';
 import { buildHash } from '../../lib/route';
@@ -11,7 +14,10 @@ import { groupReasons, pointsText } from './reasons';
 const TOP_ROWS = 15;
 
 interface RowProps {
+  /** Shared by every course with the same points. */
   position: number;
+  /** True when a course next to this one has the same points. */
+  tied: boolean;
   entry: Ranked;
   course: Course;
   /** Null when the plan is empty and there is nothing to compare with. */
@@ -21,6 +27,10 @@ interface RowProps {
   /** True when this row must carry its own sentence about a search that stopped early. */
   noteIncomplete: boolean;
   inPlan: boolean;
+  /** True when the student marked the course as taken (shown only when they asked to see those). */
+  taken: boolean;
+  /** The course's topic tags, main topic first. */
+  topics: readonly Topic[];
   /** True when the plan holds as many courses as it can, so nothing more can be added. */
   planFull: boolean;
   onToggle: (code: string) => void;
@@ -33,7 +43,20 @@ function fitClass(fit: Fit): string {
   return 'qz-fit';
 }
 
-function Row({ position, entry, course, fit, noteApproximate, noteIncomplete, inPlan, planFull, onToggle }: RowProps) {
+function Row({
+  position,
+  tied,
+  entry,
+  course,
+  fit,
+  noteApproximate,
+  noteIncomplete,
+  inPlan,
+  taken,
+  topics,
+  planFull,
+  onToggle,
+}: RowProps) {
   const groups = groupReasons(entry.reasons);
   const claim = [
     `${course.code} has ${pointsText(entry.points)}`,
@@ -47,6 +70,7 @@ function Row({ position, entry, course, fit, noteApproximate, noteIncomplete, in
       <span className="qz-pos">
         <span className="visually-hidden">Position </span>
         {position}
+        {tied ? <span className="visually-hidden">, tied</span> : null}
       </span>
       <div className="qz-body">
         <div className="qz-head">
@@ -57,8 +81,14 @@ function Row({ position, entry, course, fit, noteApproximate, noteIncomplete, in
             <span className="qz-points-n">{entry.points}</span> {entry.points === 1 ? 'point' : 'points'}
           </p>
         </div>
-        <p className="qz-badge">
+        <p className="qz-badge qz-topics-line">
           <GroupBadge course={course} />
+          {taken ? <TakenBadge /> : null}
+          {topics.map((t, i) => (
+            <span key={t} className={i === 0 ? 'tag qz-topic qz-topic-main' : 'tag qz-topic'}>
+              {i === 0 ? `Main topic: ${TOPICS[t]}` : TOPICS[t]}
+            </span>
+          ))}
         </p>
 
         <dl className="qz-why">
@@ -140,7 +170,7 @@ function Row({ position, entry, course, fit, noteApproximate, noteIncomplete, in
             Course card<span className="visually-hidden"> for {course.code}</span>
           </a>
           <span className="qz-report">
-            <ReportLink where={`the quiz row for ${course.code}`} claim={claim} />
+            <ReportLink where={`the Find by topic row for ${course.code}`} claim={claim} />
           </span>
         </div>
       </div>
@@ -159,10 +189,24 @@ interface Props {
   planComplete: boolean;
   planFull: boolean;
   has: (code: string) => boolean;
+  isTaken: (code: string) => boolean;
+  /** The topic tags of each course, by code. */
+  cards: ReadonlyMap<string, Card>;
   onToggle: (code: string) => void;
 }
 
-export function ResultList({ ranked, courses, fits, planApproximate, planComplete, planFull, has, onToggle }: Props) {
+export function ResultList({
+  ranked,
+  courses,
+  fits,
+  planApproximate,
+  planComplete,
+  planFull,
+  has,
+  isTaken,
+  cards,
+  onToggle,
+}: Props) {
   const [showAll, setShowAll] = useState(false);
   /** After "Show all", focus moves to the first row that was hidden, so a keyboard reader carries on from there. */
   const [focusRow, setFocusRow] = useState<number | null>(null);
@@ -188,6 +232,19 @@ export function ResultList({ ranked, courses, fits, planApproximate, planComplet
 
   const total = ranked.length;
   const shown = showAll ? ranked : ranked.slice(0, TOP_ROWS);
+  // Courses with the same points share a position (1, 1, 1, 4), so the order inside a tie does not read as a rank.
+  const positions = useMemo(() => {
+    const out: number[] = [];
+    ranked.forEach((entry, i) => {
+      const before = i > 0 ? ranked[i - 1] : undefined;
+      out.push(before !== undefined && before.points === entry.points ? (out[i - 1] ?? i + 1) : i + 1);
+    });
+    return out;
+  }, [ranked]);
+  const tied = (i: number) => {
+    const points = ranked[i]?.points;
+    return ranked[i - 1]?.points === points || ranked[i + 1]?.points === points;
+  };
 
   return (
     <>
@@ -199,13 +256,18 @@ export function ResultList({ ranked, courses, fits, planApproximate, planComplet
           return (
             <Row
               key={entry.code}
-              position={i + 1}
+              position={positions[i] ?? i + 1}
+              tied={tied(i)}
               entry={entry}
               course={course}
               fit={fit}
               noteApproximate={fit !== null && fit.approximate && !planApproximate}
               noteIncomplete={fit !== null && !fit.complete && planComplete}
               inPlan={has(entry.code)}
+              taken={isTaken(entry.code)}
+              topics={(cards.get(entry.code)?.topics ?? []).filter((t) =>
+                Object.prototype.hasOwnProperty.call(TOPICS, t),
+              )}
               planFull={planFull}
               onToggle={onToggle}
             />

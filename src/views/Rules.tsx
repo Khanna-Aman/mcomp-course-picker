@@ -159,25 +159,9 @@ export function Rules({ anchor }: { anchor: string | null }) {
             you act on it. Where public pages disagree, or say nothing, this page says so.
           </p>
         </div>
-        <p className="muted small">
-          {total} statements and {file.openQuestions.length} open questions. Statements from pages this site could read
-          were written from the source and then re-read against it in a second, independent pass. Some NUS pages block
-          automated readers: those were read from the author's own browser, each statement taken from them says so, and
-          its quotes were checked word for word against the saved page text instead.
-        </p>
       </header>
 
-      <nav className="ru-nav" aria-label="Rule sections">
-        <ul>
-          {all.map((s) => (
-            <li key={s.key}>
-              <a href={buildHash('rules', sectionDomId(s.key))}>{s.title}</a>
-              <span className="muted small"> {s.core.length + s.detail.length}</span>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
+      {/* The search comes first: on a phone it is the fastest way to a rule. */}
       <div className="ru-search">
         <label htmlFor={searchId}>Search the statements</label>
         <input
@@ -194,6 +178,24 @@ export function Rules({ anchor }: { anchor: string | null }) {
             : 'Statements that affect registration are shown first in each section.'}
         </p>
       </div>
+
+      <nav className="ru-nav" aria-label="Rule sections">
+        <ul>
+          {all.map((s) => (
+            <li key={s.key}>
+              <a href={buildHash('rules', sectionDomId(s.key))}>{s.title}</a>
+              <span className="muted small"> {s.core.length + s.detail.length}</span>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <p className="muted small">
+        {total} statements and {file.openQuestions.length} open questions. Statements from pages this site could read
+        were written from the source and then re-read against it in a second, independent pass. Some NUS pages block
+        automated readers: those were read from the author's own browser, each statement taken from them says so, and
+        its quotes were checked word for word against the saved page text instead.
+      </p>
 
       {views.length === 0 ? (
         <p>No statement matches that search. This site may not have a sourced answer.</p>

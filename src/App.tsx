@@ -19,7 +19,8 @@ import { Rules } from './views/Rules';
 const NAV: { view: View; label: string }[] = [
   { view: 'planner', label: 'Planner' },
   { view: 'courses', label: 'Courses' },
-  { view: 'quiz', label: 'Quiz' },
+  // Named for what the page does: "Quiz" and "Shortlist" read like a test and an already saved list.
+  { view: 'shortlist', label: 'Find by topic' },
   { view: 'rules', label: 'Rules' },
   { view: 'about', label: 'About' },
 ];
@@ -74,7 +75,12 @@ function Footer({ route }: { route: Route }) {
       </p>
       <p>
         Found something wrong?{' '}
-        <a href={reportUrl(`the ${route.view} page`)} rel="noopener noreferrer" target="_blank">
+        {/* The page's name as the nav shows it, so a report from #/shortlist says "Find by topic". */}
+        <a
+          href={reportUrl(`the ${NAV.find((n) => n.view === route.view)?.label ?? route.view} page`)}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
           Report an error
         </a>
         .
@@ -86,7 +92,7 @@ function Footer({ route }: { route: Route }) {
         Not affiliated with, endorsed by or checked by the National University of Singapore.{' '}
         {planSaved
           ? 'Your plan stays in this browser.'
-          : 'This browser is not letting the site save your plan, so it lasts until you close or reload this page.'}{' '}
+          : 'This browser is not letting the site save your plan or the courses you marked as taken, so they last until you close or reload this page.'}{' '}
         <a href={SITE.repoUrl}>Source code</a>
       </p>
     </footer>
@@ -99,7 +105,7 @@ function CurrentView({ route }: { route: Route }) {
       return <Courses code={route.param} />;
     case 'rules':
       return <Rules anchor={route.param} />;
-    case 'quiz':
+    case 'shortlist':
       return <Quiz />;
     case 'about':
       return <About />;

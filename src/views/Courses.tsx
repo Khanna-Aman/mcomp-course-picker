@@ -4,7 +4,7 @@ import { check } from '../lib/clash';
 import type { CheckResult, Selection } from '../lib/clash';
 import { fitOf } from '../lib/fit';
 import type { Fit } from '../lib/fit';
-import { planIsEmpty } from '../lib/plan';
+import { MAX_TAKEN, planIsEmpty } from '../lib/plan';
 import { buildHash } from '../lib/route';
 import { useStore } from '../state/store';
 import '../styles/courses.css';
@@ -26,7 +26,19 @@ import { PlanStrip } from './courses/PlanStrip';
 
 /** The course catalogue: one card per course in the NUSMods snapshot, with filters for comparing options. */
 export function Courses({ code }: { code: string | null }) {
-  const { catalogue, semester, courses, cards, plan, planCourses, unknownCodes, toggleCourse, planSaved } = useStore();
+  const {
+    catalogue,
+    semester,
+    courses,
+    cards,
+    plan,
+    planCourses,
+    unknownCodes,
+    toggleCourse,
+    planSaved,
+    isTaken,
+    toggleTaken,
+  } = useStore();
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [announcement, setAnnouncement] = useState('');
 
@@ -111,6 +123,22 @@ export function Courses({ code }: { code: string | null }) {
     },
     [toggleCourse],
   );
+  // Marking a course as taken is said aloud too. The list is read back from the store, so the words follow the badge.
+  const takenToggled = useRef<string | null>(null);
+  const onToggleTaken = useCallback(
+    (c: string) => {
+      if (toggleTaken(c)) takenToggled.current = c;
+      else setAnnouncement(`${c} not marked: this site keeps up to ${MAX_TAKEN} courses marked as taken.`);
+    },
+    [toggleTaken],
+  );
+  useEffect(() => {
+    const c = takenToggled.current;
+    if (c === null) return;
+    takenToggled.current = null;
+    setAnnouncement(isTaken(c) ? `${c} marked as taken.` : `${c} is no longer marked as taken.`);
+  }, [isTaken]);
+
   const planCodes = plan.courses;
   useEffect(() => {
     const c = toggled.current;
@@ -119,7 +147,7 @@ export function Courses({ code }: { code: string | null }) {
     const n = planCodes.length;
     const size = `Your plan now has ${n} ${n === 1 ? 'course' : 'courses'}.`;
     setAnnouncement(`${c} ${planCodes.includes(c) ? 'added to' : 'removed from'} your plan. ${size}`);
-    // With "Fits my plan" on, a removed course can leave the list, taking the focused button with it.
+    // With "No clash with my plan" on, a removed course can leave the list, taking the focused button with it.
     const active = document.activeElement;
     if (active === null || active === document.body) resultRef.current?.focus();
   }, [planCodes]);
@@ -157,10 +185,12 @@ export function Courses({ code }: { code: string | null }) {
                 semester={semester}
                 fit={fits.get(featured.course.code)}
                 inPlan={plan.courses.includes(featured.course.code)}
+                taken={isTaken(featured.course.code)}
                 planFull={planFull}
                 known={known}
                 aliasesOf={aliasesOf}
                 onToggle={onToggle}
+                onToggleTaken={onToggleTaken}
                 featured
               />
             </div>
@@ -195,7 +225,8 @@ export function Courses({ code }: { code: string | null }) {
         />
         {planSaved ? null : (
           <p className="status warn small">
-            This browser is not letting the site save your plan, so it lasts until you close or reload this page.
+            This browser is not letting the site save your plan or the courses you marked as taken, so they last until
+            you close or reload this page.
           </p>
         )}
         <div className="co-layout">
@@ -238,10 +269,12 @@ export function Courses({ code }: { code: string | null }) {
                       semester={semester}
                       fit={fits.get(row.course.code)}
                       inPlan={plan.courses.includes(row.course.code)}
+                      taken={isTaken(row.course.code)}
                       planFull={planFull}
                       known={known}
                       aliasesOf={aliasesOf}
                       onToggle={onToggle}
+                      onToggleTaken={onToggleTaken}
                     />
                   </li>
                 ))}

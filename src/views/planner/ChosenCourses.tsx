@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef } from 'react';
 import { GroupBadge } from '../../components/GroupBadge';
 import { ReportLink } from '../../components/ReportLink';
+import { TakenBadge } from '../../components/TakenBadge';
 import { offeringFor } from '../../lib/clash';
 import { buildHash } from '../../lib/route';
 import type { Course, Semester } from '../../lib/types';
@@ -69,7 +70,7 @@ function LessonRow({ group, pin, skipped, used, hintId, onPin, onSkip }: LessonR
               value={pinnedTo?.value ?? ''}
               onChange={(event) => onPin(event.target.value)}
             >
-              <option value="">Any class that fits</option>
+              <option value="">Let the check pick</option>
               {group.options.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -79,7 +80,8 @@ function LessonRow({ group, pin, skipped, used, hintId, onPin, onSkip }: LessonR
             {!skipped && pinnedTo && <p className="small muted">Pinned by you.</p>}
             {!skipped && !pinnedTo && used && (
               <p className="small muted">
-                Using {classWord(used.classNos)}: {meetingText(used.lessons)}.
+                The check picked {classWord(used.classNos)}: {meetingText(used.lessons)}. Choose a class above to check
+                a different one.
               </p>
             )}
           </>
@@ -115,6 +117,8 @@ function LessonRow({ group, pin, skipped, used, hintId, onPin, onSkip }: LessonR
 
 interface EntryProps {
   course: Course;
+  /** True when the student marked this course as taken in an earlier semester. */
+  taken: boolean;
   semester: Semester;
   pinned: Readonly<Record<string, string>>;
   skip: readonly string[];
@@ -125,7 +129,18 @@ interface EntryProps {
   onRemove: (code: string) => void;
 }
 
-function CourseEntry({ course, semester, pinned, skip, usedByKey, hintId, onPin, onSkip, onRemove }: EntryProps) {
+function CourseEntry({
+  course,
+  taken,
+  semester,
+  pinned,
+  skip,
+  usedByKey,
+  hintId,
+  onPin,
+  onSkip,
+  onRemove,
+}: EntryProps) {
   const groups = useMemo(() => groupViews(course, semester), [course, semester]);
   const offered = offeringFor(course, semester) !== undefined;
 
@@ -148,6 +163,7 @@ function CourseEntry({ course, semester, pinned, skip, usedByKey, hintId, onPin,
       </div>
       <div className="row small">
         <GroupBadge course={course} />
+        {taken ? <TakenBadge /> : null}
         <a className="pl-tap" href={buildHash('courses', course.code)}>
           Course card<span className="visually-hidden"> for {course.code}</span>
         </a>
@@ -186,7 +202,7 @@ function plural(n: number, one: string, many: string): string {
 
 /** Section B: the search box, the chosen courses and the class of each lesson type. */
 export function ChosenCourses({ chosen, verdict, examOverlaps, full, onAdd, onShowCheck }: Props) {
-  const { plan, planCourses, unknownCodes, courses, semester, update } = useStore();
+  const { plan, planCourses, unknownCodes, courses, semester, update, isTaken } = useStore();
   const hintId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -246,14 +262,10 @@ export function ChosenCourses({ chosen, verdict, examOverlaps, full, onAdd, onSh
         semester={semester}
         full={full}
         onAdd={onAdd}
+        isTaken={isTaken}
       />
 
-      {empty ? (
-        <p className="muted">
-          Type a course code or part of a title in the box above to add a course. The clash check and the week view
-          update as soon as you do.
-        </p>
-      ) : (
+      {empty ? null : (
         <>
           <p className="pl-brief small">
             Clash check:{' '}
@@ -297,6 +309,7 @@ export function ChosenCourses({ chosen, verdict, examOverlaps, full, onAdd, onSh
                 <CourseEntry
                   key={course.code}
                   course={course}
+                  taken={isTaken(course.code)}
                   semester={semester}
                   pinned={plan.pinned}
                   skip={plan.skip}

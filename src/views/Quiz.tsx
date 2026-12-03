@@ -10,6 +10,8 @@ import type { Answers } from '../lib/quiz';
 import { buildHash } from '../lib/route';
 import { useStore } from '../state/store';
 import '../styles/quiz.css';
+import { joinList } from './courses/logic';
+import { recall, rememberRankTaken } from './planner/viewMemory';
 import { isUntouched, loadAnswers, saveAnswers } from './quiz/answers';
 import { PointsTable } from './quiz/PointsTable';
 import { QuizForm } from './quiz/QuizForm';
@@ -28,12 +30,26 @@ function count(n: number, one: string, many: string): string {
 }
 
 /**
- * The preference quiz. Answers go through rank() in src/lib/quiz.ts and the
- * page shows what came back: points, and every reason behind them.
+ * The Find by topic page (once called the quiz, then the Shortlist). Answers
+ * go through rank() in src/lib/quiz.ts and the page shows what came back:
+ * points, and every reason behind them. Courses the student marked as taken
+ * are left out of the list before it is ranked, unless the student asks to
+ * see them; their points do not change.
  */
 export function Quiz() {
-  const { catalogue, semester, courses, cards, plan, planCourses, unknownCodes, has, toggleCourse, planSaved } =
-    useStore();
+  const {
+    catalogue,
+    semester,
+    courses,
+    cards,
+    plan,
+    planCourses,
+    unknownCodes,
+    has,
+    toggleCourse,
+    planSaved,
+    isTaken,
+  } = useStore();
 
   const offered = useMemo(
     () => [...courses.values()].filter((c) => offeringFor(c, semester) !== undefined),
@@ -48,13 +64,28 @@ export function Quiz() {
     setKept(saveAnswers(answers));
   }, [answers]);
 
+  // Courses marked as taken are left out of the pool, not scored differently.
+  // The choice outlives a visit to another page, as the Planner's does.
+  const [showTaken, setShowTakenState] = useState(() => recall().rankTaken);
+  const setShowTaken = (show: boolean) => {
+    rememberRankTaken(show);
+    setShowTakenState(show);
+  };
+  const takenCodes = useMemo(() => offered.filter((c) => isTaken(c.code)).map((c) => c.code), [offered, isTaken]);
+  const takenHere = takenCodes.length;
+  const pool = useMemo(
+    () => (showTaken ? offered : offered.filter((c) => !isTaken(c.code))),
+    [showTaken, offered, isTaken],
+  );
+
   const isAnswered = answered(answers);
   const ranked = useMemo(
-    () => (isAnswered ? rank(offered, cards, answers, semester) : []),
-    [isAnswered, offered, cards, answers, semester],
+    () => (isAnswered ? rank(pool, cards, answers, semester) : []),
+    [isAnswered, pool, cards, answers, semester],
   );
   const most = maxPoints(answers);
-  const leftOut = answers.level5000Only ? offered.filter((c) => c.level === 4000).length : 0;
+  const leftOut = answers.level5000Only ? pool.filter((c) => c.level === 4000).length : 0;
+  const takenOut = showTaken ? 0 : takenHere;
 
   // The fit of every offered course beside the plan: about ninety clash checks, redone only when the plan changes.
   const planEmpty = planIsEmpty(plan);
@@ -116,11 +147,11 @@ export function Quiz() {
   return (
     <div className="qz-page">
       <header className="qz-intro">
-        <h2>Preference quiz</h2>
+        <h2>Find courses by topic and timing</h2>
         <p>
-          This is a points count from your answers, not advice. Every course on the list shows which answers it matched,
-          which it missed and which this site has no data for.{' '}
-          <a href={buildHash('quiz')} onClick={toHow}>
+          Answer up to four questions and get a ranked shortlist, with the reason for every point. It is a points count
+          from your answers, not advice.{' '}
+          <a href={buildHash('shortlist')} onClick={toHow}>
             How the points work
           </a>
         </p>
@@ -138,29 +169,30 @@ export function Quiz() {
 
         <section className="qz-result" aria-labelledby="qz-result-title">
           <h3 id="qz-result-title" ref={listTitle} tabIndex={-1}>
-            Your list
+            Your shortlist
           </h3>
 
           <div className="qz-summary" aria-live="polite">
             {!isAnswered ? (
               <p className="status">
-                Answer at least one question and your list appears here.
+                Answer at least one question and your shortlist appears here.
                 {answers.level5000Only ? ' The level-4000 filter alone does not rank anything.' : ''}
               </p>
             ) : !first ? (
               <p className="status warn">
-                {leftOut > 0
-                  ? 'No course is left on the list. Untick the level-4000 filter.'
-                  : `NUSMods lists no Semester ${semester} class for any course in this site's snapshot, so there is nothing to rank.`}
+                {offered.length === 0
+                  ? `NUSMods lists no Semester ${semester} class for any course in this site's snapshot, so there is nothing to rank.`
+                  : `No course is left on the list.${leftOut > 0 ? ' Untick the level-4000 filter.' : ''}${
+                      takenOut > 0 ? ' Courses you marked as taken are left out: show them below.' : ''
+                    }`}
               </p>
             ) : (
               <>
                 <p>
-                  {leftOut > 0
-                    ? `${ranked.length} of the ${count(offered.length, 'course', 'courses')}`
-                    : count(ranked.length, 'course', 'courses')}{' '}
-                  that NUSMods lists for Semester {semester}, best match first. Most points possible with your answers:{' '}
-                  {most}.
+                  {/* The count is of this site's snapshot, a chosen set of codes, not of every course NUSMods lists. */}
+                  {ranked.length < offered.length ? `${ranked.length} of the ${offered.length}` : ranked.length}{' '}
+                  Semester {semester} {offered.length === 1 ? 'course' : 'courses'} in this site&apos;s snapshot of
+                  NUSMods, best match first. Most points possible with your answers: {most}.
                   {leftOut > 0 ? ` ${count(leftOut, 'level-4000 course is', 'level-4000 courses are')} left out.` : ''}
                 </p>
                 {first.points > 0 ? (
@@ -179,14 +211,28 @@ export function Quiz() {
           <p className="visually-hidden" aria-live="polite">
             {said}
           </p>
+          {isAnswered && takenHere > 0 && (
+            <p className="small qz-taken">
+              {showTaken
+                ? `Courses you marked as taken are ranked too, each with a Taken badge${
+                    answers.level5000Only ? ', unless the level-4000 filter leaves them out' : ''
+                  }. `
+                : `Left out because you marked ${takenCodes.length === 1 ? 'it' : 'them'} as taken: ${joinList(
+                    takenCodes,
+                  )}. `}
+              <button type="button" className="qz-linkish" onClick={() => setShowTaken(!showTaken)}>
+                {showTaken ? 'Leave them out' : 'Show them'}
+              </button>
+            </p>
+          )}
 
           {isAnswered && first && (
             <>
               <div className="qz-key small muted">
                 <p>
-                  Courses with the same points are tied, and ties are listed in course-code order. Matched answers add
-                  the points shown. Missed answers add none. No data means this site cannot judge that answer from its
-                  data, so it adds none either.
+                  Courses with the same points are tied: they share a position and are listed in course-code order.
+                  Matched answers add the points shown. Missed answers add none. No data means this site cannot judge
+                  that answer from its data, so it adds none either.
                 </p>
                 {planFit ? (
                   <p>
@@ -194,7 +240,7 @@ export function Quiz() {
                     <a href={buildHash('planner')}>your plan</a>.
                   </p>
                 ) : (
-                  <p>Your plan is empty. Add a course and each row also says whether the others fit beside it.</p>
+                  <p>Your plan is empty. Add a course and each row also says whether it clashes with your plan.</p>
                 )}
                 {planFull && (
                   <p>
@@ -223,6 +269,8 @@ export function Quiz() {
                 planComplete={planFit?.complete ?? true}
                 planFull={planFull}
                 has={has}
+                isTaken={isTaken}
+                cards={cards}
                 onToggle={onToggle}
               />
             </>

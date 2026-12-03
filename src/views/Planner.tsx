@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { check, lessonGroups } from '../lib/clash';
 import type { Selection } from '../lib/clash';
+import { buildHash } from '../lib/route';
 import { useStore } from '../state/store';
 import { BusyBlocks } from './planner/BusyBlocks';
 import { MAX_COURSES } from './planner/blocks';
@@ -12,6 +13,7 @@ import { IncomingPlan } from './planner/IncomingPlan';
 import { PlanChecks } from './planner/PlanChecks';
 import { ShareReset } from './planner/ShareReset';
 import { StatusPanel } from './planner/StatusPanel';
+import { TakenCourses } from './planner/TakenCourses';
 import { verdictOf } from './planner/verdict';
 import { recall, rememberWeek } from './planner/viewMemory';
 import { WeekView } from './planner/WeekView';
@@ -116,13 +118,15 @@ export function Planner() {
           Plan your Semester {semester} timetable
         </h2>
         <p>
-          Add the courses you are weighing and see, week by week, whether their classes clash. Timetables are a snapshot
-          from NUSMods; the date is at the foot of the page.
+          Add the Semester {semester} courses you are weighing, then read the clash check, week by week. Not sure what
+          to add? <a href={buildHash('shortlist')}>Find courses by topic and timing</a>.
         </p>
+        <p className="small muted">Timetables are a snapshot from NUSMods; the date is at the foot of the page.</p>
         {!saves && (
           <p className="status warn small">
-            This browser is not letting the site save your plan. It lasts until you close or reload this page. To keep
-            it, copy the link under "Share, print or reset".
+            This browser is not letting the site save your plan or the courses you marked as taken. They last until you
+            close or reload this page. To keep the plan, copy the link under "Share, print or reset". The link does not
+            carry the courses marked as taken.
           </p>
         )}
         <p className="small" role="status">
@@ -142,6 +146,8 @@ export function Planner() {
             onAdd={addCourse}
             onShowCheck={showCheck}
           />
+          {/* Under the add box, not above it: marking is done once, adding is why the page is open. */}
+          <TakenCourses />
           <BusyBlocks />
         </div>
         <div className="pl-view">
@@ -169,8 +175,9 @@ export function Planner() {
         </div>
       </div>
 
-      <FitList selection={selection} result={result} full={full} onAdd={addCourse} />
+      {/* Before the long list of other courses, so a phone does not have to scroll past it to share or reset. */}
       <ShareReset saves={saves} />
+      <FitList selection={selection} result={result} full={full} onAdd={addCourse} />
     </div>
   );
 }

@@ -1,8 +1,41 @@
-import { codesIn, planCounts } from '../lib/plancounts';
+import { alsoInPlan, codesIn, planCounts, takenSplit } from '../lib/plancounts';
 import type { Course } from '../lib/types';
 import { course } from './fixtures';
 
 const make = (code: string, over: Partial<Course> = {}): Course => ({ ...course(code, []), ...over });
+
+describe('takenSplit', () => {
+  it('counts the taken courses, the plan and both together, adding a course in both once', () => {
+    const taken = [
+      make('IT5001', { group: 'essential' }),
+      make('IT5003', { group: 'essential' }),
+      make('IT5100E', { group: 'industry-readiness', units: 2 }),
+    ];
+    const plan = [make('IT5003', { group: 'essential' }), make('CS4248', { level: 4000 }), make('CS5242')];
+    const split = takenSplit(taken, plan);
+    expect([split.taken.units, split.taken.courses]).toEqual([10, 3]);
+    expect([split.plan.units, split.plan.courses]).toEqual([12, 3]);
+    expect([split.together.units, split.together.courses]).toEqual([18, 5]);
+    expect(split.together.byGroup.essential.codes).toEqual(['IT5001', 'IT5003']);
+    expect(split.together.byGroup['industry-readiness']).toEqual({ codes: ['IT5100E'], units: 2 });
+    expect(split.together.level4000Electives).toEqual(['CS4248']);
+  });
+
+  it('is the plan alone when nothing is marked', () => {
+    const plan = [make('CS5242')];
+    const split = takenSplit([], plan);
+    expect(split.taken.courses).toBe(0);
+    expect(split.together).toEqual(split.plan);
+  });
+});
+
+describe('alsoInPlan', () => {
+  it('lists the plan codes that are also marked as taken, in plan order', () => {
+    expect(alsoInPlan(['IT5001', 'IT5003', 'ZZ9999'], ['CS5242', 'ZZ9999', 'IT5003'])).toEqual(['ZZ9999', 'IT5003']);
+    expect(alsoInPlan([], ['CS5242'])).toEqual([]);
+    expect(alsoInPlan(['IT5001'], [])).toEqual([]);
+  });
+});
 
 describe('codesIn', () => {
   it('finds course codes in NUSMods requisite text, once each', () => {

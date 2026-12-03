@@ -37,7 +37,7 @@ export function PlanStrip({ plan, semester, result, unknownCodes, known, aliases
   if (!result) {
     return (
       <p className="co-plan muted">
-        Your plan is empty. Add a course and each card will say whether it fits beside it.
+        Your plan is empty. Add a course and each card will say whether it clashes with your plan.
       </p>
     );
   }
@@ -122,7 +122,7 @@ export function PlanStrip({ plan, semester, result, unknownCodes, known, aliases
           Open the planner
         </a>
       </div>
-      <p className="small muted">Each card says whether it fits beside this.</p>
+      <p className="small muted">Each card says whether it clashes with this.</p>
       {notes.length > 0 ? (
         <ul className={`co-plan-notes status ${result.fits ? 'warn' : 'clash'}`}>
           {notes.map((note) => (

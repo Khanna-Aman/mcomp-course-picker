@@ -203,6 +203,60 @@
   accent-color: var(--accent);
 }
 
+/* A fold on this page (marking taken courses, adding a block): its summary looks like a button. */
+.pl-fold > summary {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pl-fold > summary:hover {
+  border-color: var(--ink);
+}
+
+.pl-fold[open] > summary {
+  margin-bottom: var(--gap-3);
+}
+
+/* A2. Courses already taken */
+.pl-taken-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+
+.pl-taken-ticks {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.pl-taken-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0 var(--gap-4);
+}
+
+.pl-taken-option {
+  align-items: baseline;
+  padding: 4px 0;
+  line-height: 1.35;
+}
+
+.pl-taken-option input {
+  align-self: center;
+}
+
+.pl-block-add > p {
+  margin-bottom: var(--gap-3);
+}
+
 /* B. Your courses */
 .pl-search {
   display: flex;
@@ -236,9 +290,11 @@
   border-top: 0;
 }
 
-.pl-option .badge {
+.pl-option-badges {
   grid-column: 2;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-1);
 }
 
 .pl-option-title {

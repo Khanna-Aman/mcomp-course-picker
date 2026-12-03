@@ -213,6 +213,11 @@ export function StatusPanel({ result, verdict, chosen, skipped, pins, onShowWeek
           )}
         </div>
 
+        {/* Said either way, so a plan with no exam box does not read as one whose exams were not checked. */}
+        {result.examClashes.length === 0 && plan.courses.length > 0 && (
+          <p className="small">No overlap among the exam times NUSMods lists for this plan.</p>
+        )}
+
         {result.examClashes.length > 0 && (
           <div className="status clash">
             <p className="pl-verdict">{plural(result.examClashes.length, 'exam overlap', 'exam overlaps')}</p>

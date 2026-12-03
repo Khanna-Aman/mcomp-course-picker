@@ -65,9 +65,22 @@ describe('Planner', () => {
   it('starts empty and says what to do', () => {
     renderPlanner();
     expect(within(status()).getByText('Nothing chosen yet')).toBeInTheDocument();
+    // The page intro says the order; the box says how to use it, once.
     expect(
-      within(yourCourses()).getByText(/Type a course code or part of a title in the box above/),
+      screen.getByText(/^Add the Semester 2 courses you are weighing, then read the clash check/),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find courses by topic and timing' })).toHaveAttribute(
+      'href',
+      '#/shortlist',
+    );
+    // The add box comes before the once-only taken section, so a small phone reaches it first.
+    const taken = screen.getByRole('region', { name: 'Courses you have already taken' });
+    expect(searchBox().compareDocumentPosition(taken) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(searchBox()).toHaveAttribute('placeholder', 'for example: IT5003 or data mining');
+    expect(
+      within(yourCourses()).getByText('Tap a match to add it, or use the arrow keys and Enter.'),
+    ).toBeInTheDocument();
+    expect(within(yourCourses()).queryByText(/Type a course code or part of a title/)).not.toBeInTheDocument();
     expect(screen.getByText(/An empty plan clashes with nothing/)).toBeInTheDocument();
   });
 
@@ -84,7 +97,11 @@ describe('Planner', () => {
     expect(within(yourCourses()).getByText('Thursday Lecture Course')).toBeInTheDocument();
     expect(within(yourCourses()).getByText('4 units across 1 course')).toBeInTheDocument();
     expect(within(yourCourses()).getByText('FT5001 added to your plan.')).toBeInTheDocument();
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
+    // Exams are checked too, and the panel says so when none overlap, not only when one does.
+    expect(
+      within(status()).getByText('No overlap among the exam times NUSMods lists for this plan.'),
+    ).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
     expect(window.localStorage.getItem(PLAN_KEY)).toBe('c=FT5001');
   });
@@ -133,8 +150,8 @@ describe('Planner', () => {
         <Planner />
       </StoreProvider>,
     );
-    const fits = within(screen.getByRole('region', { name: 'What still fits' }));
-    fireEvent.click(fits.getByRole('checkbox', { name: 'Only show courses that fit' }));
+    const fits = within(screen.getByRole('region', { name: 'Other courses with no clash' }));
+    fireEvent.click(fits.getByRole('checkbox', { name: 'Only courses with no clash' }));
     const row = fits.getByText('FT5446').closest('li') as HTMLElement;
     expect(row.textContent?.match(/NUSMods lists it as another code for FT4246/g)).toHaveLength(1);
     expect(row).not.toHaveTextContent('Clashes with');
@@ -163,7 +180,7 @@ describe('Planner', () => {
     renderPlanner('c=FT5001,FT5005');
     const region = await screen.findByRole('region', { name: 'Your plan beside the published rules' });
     expect(region).toHaveTextContent(
-      'It only sees this Semester 2 plan: Units from earlier semesters are not in these counts.',
+      'The counts are arithmetic on the courses above. This site does not decide whether a plan is allowed. Courses from earlier semesters are in these counts only if you mark them under "Courses you have already taken".',
     );
     expect(region).toHaveTextContent(
       "8 Units across 2 courses, as NUSMods lists them, including FT5005, which NUSMods lists with no Semester 2 class. This site's snapshot holds no CP course, so neither CP5105 nor CP5106 is in this count.",
@@ -222,19 +239,23 @@ describe('Planner', () => {
   it('changes the result when a class is pinned, and back when it is unpinned', async () => {
     const user = userEvent.setup();
     renderPlanner('c=FT5001,FT5003');
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
-    expect(within(yourCourses()).getByText('Using class 2: Fri 1900 to 2000, every week.')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
+    expect(
+      within(yourCourses()).getByText(
+        'The check picked class 2: Fri 1900 to 2000, every week. Choose a class above to check a different one.',
+      ),
+    ).toBeInTheDocument();
 
     const picker = screen.getByLabelText('FT5003 Tutorial');
-    expect(within(picker).getAllByRole('option')[0]).toHaveTextContent('Any class that fits');
+    expect(within(picker).getAllByRole('option')[0]).toHaveTextContent('Let the check pick');
     await user.selectOptions(picker, 'Class 1: Thu 1900 to 2000, every week');
     expect(within(status()).getByText('1 clash')).toBeInTheDocument();
     expect(within(status()).getByText(/FT5003 Tutorial class 1, Thu 1900 to 2000/)).toBeInTheDocument();
     expect(within(status()).getByText(/Pinned classes were kept as you set them/)).toBeInTheDocument();
     expect(window.localStorage.getItem(PLAN_KEY)).toContain('p=FT5003%7CTutorial%7C1');
 
-    await user.selectOptions(picker, 'Any class that fits');
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    await user.selectOptions(picker, 'Let the check pick');
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
     expect(window.localStorage.getItem(PLAN_KEY)).toBe('c=FT5001%2CFT5003');
   });
 
@@ -243,7 +264,7 @@ describe('Planner', () => {
     renderPlanner('c=FT5001,FT5002');
     expect(within(status()).getByText('1 clash')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove FT5002' }));
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
     expect(within(yourCourses()).queryByText('Overlapping Seminar')).not.toBeInTheDocument();
     expect(window.localStorage.getItem(PLAN_KEY)).toBe('c=FT5001');
   });
@@ -252,19 +273,19 @@ describe('Planner', () => {
     const user = userEvent.setup();
     renderPlanner('c=FT5001,ZZ9999');
     expect(within(yourCourses()).getByText(/not in the NUSMods snapshot/)).toBeInTheDocument();
-    expect(within(status()).getByText('No clashes among the classes checked')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes among the classes checked')).toBeInTheDocument();
     expect(within(status()).getByText('Not in the NUSMods snapshot, so not checked: ZZ9999.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Remove ZZ9999' }));
     expect(within(yourCourses()).queryByText(/not in the NUSMods snapshot/)).not.toBeInTheDocument();
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
   });
 
   it('says what the check cannot cover: no timetable, no Semester 2 class, a stale pin', async () => {
     const user = userEvent.setup();
     renderPlanner('c=FT5001,FT5003,FT5004,FT5005&p=FT5003|Tutorial|9');
     const check = within(status());
-    expect(check.getByText('No clashes among the classes checked')).toBeInTheDocument();
+    expect(check.getByText('No class clashes among the classes checked')).toBeInTheDocument();
     expect(check.getByText('NUSMods lists no Semester 2 class for FT5005. Not in the check.')).toBeInTheDocument();
     expect(check.getByText('No timetable on NUSMods for FT5004. The check cannot cover it.')).toBeInTheDocument();
     expect(check.getByText(/Your pin on FT5003 Tutorial, class 9, was ignored/)).toBeInTheDocument();
@@ -278,7 +299,7 @@ describe('Planner', () => {
     renderPlanner('c=FT5001,FT5002');
     await user.click(screen.getByRole('checkbox', { name: /Leave this out of the clash check\s*: FT5002 Lecture/ }));
     expect(within(yourCourses()).getByText('Left out. The check ignores this lesson.')).toBeInTheDocument();
-    expect(within(status()).getByText('No clashes among the classes checked')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes among the classes checked')).toBeInTheDocument();
     expect(within(status()).getByText('Left out at your request: FT5002 Lecture.')).toBeInTheDocument();
   });
 
@@ -292,7 +313,7 @@ describe('Planner', () => {
     await user.type(blocks.getByLabelText('Which weeks'), 'none');
     await user.click(blocks.getByRole('button', { name: 'Add block' }));
     expect(blocks.getByText(/No teaching week from 1 to 13 could be read from that entry/)).toBeInTheDocument();
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
 
     // A range written high to low names teaching weeks but is not read, and the message does not deny they are weeks.
     await user.clear(blocks.getByLabelText('Which weeks'));
@@ -311,7 +332,7 @@ describe('Planner', () => {
     ).toBeInTheDocument();
 
     await user.click(blocks.getByRole('button', { name: /Remove the block Job/ }));
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
   });
 
   it('says which typed weeks were left out as not read as teaching weeks', async () => {
@@ -358,16 +379,16 @@ describe('Planner', () => {
     );
   });
 
-  it('lists what still fits, hides what clashes by default, and adds from the list', async () => {
+  it('lists the other courses with no clash, hides what clashes by default, and adds from the list', async () => {
     const user = userEvent.setup();
     renderPlanner('c=FT5001');
-    const fits = within(screen.getByRole('region', { name: 'What still fits' }));
-    expect(fits.getByText('1 of 3 courses fit.')).toBeInTheDocument();
-    expect(fits.getByRole('checkbox', { name: 'Only show courses that fit' })).toBeChecked();
+    const fits = within(screen.getByRole('region', { name: 'Other courses with no clash' }));
+    expect(fits.getByText('1 of 3 courses have no clash.')).toBeInTheDocument();
+    expect(fits.getByRole('checkbox', { name: 'Only courses with no clash' })).toBeChecked();
     expect(fits.getByText('Flexible Workshop')).toBeInTheDocument();
     expect(fits.queryByText('Overlapping Seminar')).not.toBeInTheDocument();
 
-    await user.click(fits.getByRole('checkbox', { name: 'Only show courses that fit' }));
+    await user.click(fits.getByRole('checkbox', { name: 'Only courses with no clash' }));
     expect(fits.getByText('Clashes with FT5001 on Thu (every week)')).toBeInTheDocument();
     expect(fits.getByText('No timetable on NUSMods')).toBeInTheDocument();
 
@@ -485,6 +506,34 @@ describe('Planner, exam-date rows and lists of codes', () => {
     );
   }
 
+  it('calls a plan with an exam overlap free of class clashes, not of clashes', () => {
+    const sameExam: Catalogue = {
+      ...exams,
+      courses: [
+        ...exams.courses,
+        named(
+          course('CS4269', [lesson('Lecture', '1', 'Monday', '1830', '2030')], {
+            examDate: '2027-04-28T09:00:00.000Z',
+            examDuration: 120,
+          }),
+          'Same Exam Slot',
+          { level: 4000 },
+        ),
+      ],
+    };
+    window.localStorage.setItem(PLAN_KEY, 'c=CS4218,CS4269');
+    render(
+      <StoreProvider catalogue={sameExam} route={{ view: 'planner', param: null, query: '' }}>
+        <Planner />
+      </StoreProvider>,
+    );
+    const check = within(status());
+    expect(check.getByText('No class clashes: every class can be attended')).toBeInTheDocument();
+    expect(check.queryByText(/^No clashes/)).not.toBeInTheDocument();
+    expect(check.getByText('1 exam overlap')).toBeInTheDocument();
+    expect(check.queryByText(/No overlap among the exam times/)).not.toBeInTheDocument();
+  });
+
   it('shows the IT5002 exam-date row in the clash check, and still compares NUSMods dates only', async () => {
     renderExams('c=IT5002,CS4218');
     const check = within(status());
@@ -523,5 +572,245 @@ describe('Planner, exam-date rows and lists of codes', () => {
     const checks = screen.getByRole('region', { name: 'Your plan beside the published rules' });
     expect(checks).toHaveTextContent('3 level-4000 electives (CS4218, CS4243 and CS4248) in this plan.');
     expect(checks).toHaveTextContent('including FT5005 and FT5006, which NUSMods lists with no Semester 2 class.');
+  });
+});
+
+describe('Planner, courses marked as taken', () => {
+  const TAKEN_KEY = 'mcp-taken';
+  /** A course NUSMods lists for both semesters. */
+  function bothSemesters(code: string, lessons: Parameters<typeof course>[1]): Course {
+    return {
+      ...course(code, lessons),
+      offerings: [course(code, lessons, {}, 1), course(code, lessons)].flatMap((c) => c.offerings),
+    };
+  }
+  // Real codes with invented classes: the tick boxes list the IT50xx codes NUSMods lists for Semester 1.
+  const record: Catalogue = {
+    ...catalogue,
+    courses: [
+      named(course('IT5001', [lesson('Lecture', '1', 'Monday', '0900', '1100')], {}, 1), 'Software Fundamentals', {
+        group: 'essential',
+      }),
+      named(bothSemesters('IT5003', [lesson('Lecture', '1', 'Tuesday', '1830', '2030')]), 'Data Structures', {
+        group: 'essential',
+      }),
+      named(course('IT5005', [lesson('Lecture', '1', 'Wednesday', '1830', '2030')]), 'Artificial Intelligence', {
+        group: 'essential',
+      }),
+      named(course('CS4218', [lesson('Lecture', '1', 'Thursday', '1830', '2030')]), 'Software Testing', {
+        level: 4000,
+      }),
+      named(course('FT5006', [lesson('Lecture', '1', 'Friday', '1830', '2030')]), 'Friday Course'),
+    ],
+  };
+  const takenSection = () => screen.getByRole('region', { name: 'Courses you have already taken' });
+  const others = () => screen.getByRole('region', { name: 'Other courses with no clash' });
+  const checks = () => screen.getByRole('region', { name: 'Your plan beside the published rules' });
+
+  function renderRecord(saved: string, taken = '', query = '') {
+    window.localStorage.clear();
+    if (saved) window.localStorage.setItem(PLAN_KEY, saved);
+    if (taken) window.localStorage.setItem(TAKEN_KEY, taken);
+    return render(
+      <StoreProvider catalogue={record} route={{ view: 'planner', param: null, query }}>
+        <Planner />
+      </StoreProvider>,
+    );
+  }
+
+  it('marks IT50xx courses with tick boxes and keeps them apart from the plan and its link', async () => {
+    const user = userEvent.setup();
+    renderRecord('c=FT5006');
+    const section = within(takenSection());
+    expect(section.getByText('None marked')).toBeInTheDocument();
+    // Folded at every width, so the grid of tick boxes never sits where the add box is expected.
+    const fold = takenSection().querySelector('details') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    await user.click(section.getByText('Mark what you took in an earlier semester'));
+    expect(fold.open).toBe(true);
+    // Only codes NUSMods lists for Semester 1: IT5005 here runs in Semester 2 only, so no one took it before.
+    expect(section.getByRole('group', { name: 'IT50xx courses NUSMods lists for Semester 1' })).toBeInTheDocument();
+    expect(section.queryByRole('checkbox', { name: 'IT5005 Artificial Intelligence' })).not.toBeInTheDocument();
+    await user.click(section.getByRole('checkbox', { name: 'IT5001 Software Fundamentals' }));
+    await user.click(section.getByRole('checkbox', { name: 'IT5003 Data Structures' }));
+
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('IT5001,IT5003');
+    expect(window.localStorage.getItem(PLAN_KEY)).toBe('c=FT5006');
+    expect(section.getByText('2 marked')).toBeInTheDocument();
+    expect(takenSection()).toHaveTextContent('Marked as taken: IT5001 and IT5003.');
+    expect(section.getByText('IT5003 marked as taken.')).toBeInTheDocument();
+
+    const share = within(screen.getByRole('region', { name: 'Share, print or reset' }));
+    expect((share.getByLabelText('Link to this plan') as HTMLInputElement).value).not.toContain('IT500');
+    // What the link holds, labels included, and what it does not.
+    const note = share.getByText(/^Opening the link on another device/);
+    expect(note).toHaveTextContent(
+      'The link carries your courses, the classes you pinned, lessons left out of the check and your blocks with their labels, so anyone with the link can read them. It does not carry the courses you marked as taken. Apart from the link, the plan is saved only in this browser.',
+    );
+  });
+
+  it('says the counts wait for a course in the plan, which is when they appear', () => {
+    renderRecord('', 'IT5001');
+    expect(takenSection()).toHaveTextContent(
+      'Once your plan has a course, the counts beside the rules show them apart from it.',
+    );
+    expect(screen.queryByRole('region', { name: 'Your plan beside the published rules' })).not.toBeInTheDocument();
+  });
+
+  it('marks any other course from the search box, and removes it again', async () => {
+    const user = userEvent.setup();
+    renderRecord('c=FT5006');
+    const section = within(takenSection());
+    const box = section.getByRole('combobox', { name: 'Another course you have taken' });
+    expect(box).toHaveAttribute('placeholder', 'for example: CS5228');
+    await user.type(box, 'CS4218{Enter}');
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('CS4218');
+    expect(section.getByText('CS4218 marked as taken.')).toBeInTheDocument();
+
+    await user.click(section.getByRole('button', { name: 'Remove CS4218 from the courses marked as taken' }));
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBeNull();
+    expect(section.getByRole('heading', { name: 'Courses you have already taken' })).toHaveFocus();
+  });
+
+  it('leaves taken courses out of the list of other courses, says how many, and shows them on request', async () => {
+    const user = userEvent.setup();
+    renderRecord('c=FT5006', 'IT5003,IT5005');
+    const list = within(others());
+    // Named, not counted: a course marked as taken with no Semester 2 class would make a count disagree with "2 marked".
+    expect(
+      list.getByText(/^Left out of this list because you marked them as taken: IT5003 and IT5005\./),
+    ).toBeInTheDocument();
+    expect(list.queryByText('Data Structures')).not.toBeInTheDocument();
+
+    await user.click(list.getByRole('button', { name: 'Show them' }));
+    expect(list.getByText('Data Structures')).toBeInTheDocument();
+    // The filters still apply, so the line does not promise every marked course is on screen.
+    expect(
+      list.getByText(
+        /^Courses you marked as taken are back in this list, each with a Taken badge, unless a filter below leaves them out\./,
+      ),
+    ).toBeInTheDocument();
+    const row = list.getByText('Data Structures').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Marked as Taken');
+    await user.click(list.getByRole('button', { name: 'Leave them out' }));
+    expect(list.queryByText('Data Structures')).not.toBeInTheDocument();
+  });
+
+  it('says when a course marked as taken is also in the plan, and shows the quoted row, not a ruling', async () => {
+    renderRecord('c=IT5003,FT5006', 'IT5001,IT5003');
+    const region = checks();
+    expect(region).toHaveTextContent('You marked IT5003 as taken and it is also in this plan.');
+    // The fact file is its own chunk and can take a moment to arrive.
+    await within(region).findAllByRole('link', { name: /^Source and quoted text: / }, { timeout: 4000 });
+    const sentence = within(region).getByText(/as taken and it is also in this plan\./);
+    const flag = sentence.closest('li') as HTMLElement;
+    expect(within(flag).getByRole('link', { name: /^Source and quoted text: / })).toHaveAttribute(
+      'href',
+      '#/rules/pasted-faqs-no-retake-passed',
+    );
+    // The site's own words only say what was marked; the quoted row is the source's.
+    expect(sentence).not.toHaveTextContent(/completed|passed|counts|remaining|left to do|you need/i);
+  });
+
+  it('splits the counts into taken, this plan and together, and keeps the workload row to the plan', async () => {
+    renderRecord('c=IT5003,FT5006', 'IT5001,IT5003');
+    const region = checks();
+    expect(region).toHaveTextContent(
+      'Marked as taken: 8 Units (2 courses). This plan: 8 Units (2 courses). Together: 12 Units (3 courses).',
+    );
+    expect(region).toHaveTextContent(
+      'Units for a course marked as taken are the Units NUSMods lists for that code now. IT5003 is in both, so it is added once.',
+    );
+    expect(region).toHaveTextContent('This plan: 8 Units across 2 courses, as NUSMods lists them.');
+    // IT5003 is marked as taken and in this plan, so "taken courses are not in this count" would be false here.
+    expect(region).toHaveTextContent('Only the courses in this plan are in this count.');
+    expect(region).not.toHaveTextContent('Courses marked as taken are not in this count.');
+    expect(region).toHaveTextContent(
+      'Courses with an IT50xx code. Marked as taken: 2 (IT5001 and IT5003). This plan: 1 (IT5003). Together: 2.',
+    );
+    expect(region).toHaveTextContent('The counts are arithmetic on this plan and on the courses you marked as taken.');
+
+    // Beside the counts a reader may take as "minimum met" or "essentials done": each row's own scope line,
+    // and the row that names which four essentials Annex A lists.
+    await within(region).findAllByText('Scope and limits', {}, { timeout: 4000 });
+    const facts = (factFile as unknown as FactFile).facts;
+    const caveatOf = (id: string) => facts.find((f) => f.id === id)?.caveat ?? '';
+    expect(caveatOf('electives-load-min-max')).not.toBe('');
+    expect(region).toHaveTextContent(caveatOf('electives-load-min-max'));
+    expect(region).toHaveTextContent(caveatOf('structure-six-essentials'));
+    expect(
+      within(region).getByRole('link', { name: 'Source and quoted text: Four chosen essentials' }),
+    ).toHaveAttribute('href', '#/rules/structure-choose-four');
+  });
+
+  it('shows a taken code the snapshot does not hold as a code with no Units', () => {
+    renderRecord('c=FT5006', 'IT5001,ZZ5999');
+    expect(takenSection()).toHaveTextContent('ZZ5999 not in the NUSMods snapshot, so no Units are added.');
+    expect(checks()).toHaveTextContent('ZZ5999: not in the NUSMods snapshot, so no Units are added.');
+    expect(checks()).toHaveTextContent('Marked as taken: 4 Units (1 course).');
+  });
+
+  it('names a course marked as taken that NUSMods pairs with one in the plan, and a preclusion between them', () => {
+    const preclusion = 'If undertaking a Graduate Degree Coursework THEN ( must not have completed 1 of CS4225 )';
+    const paired: Catalogue = {
+      ...record,
+      courses: [
+        ...record.courses,
+        named(course('CS4225', [lesson('Lecture', '1', 'Thursday', '1830', '2030')], {}, 1), 'Big Data Systems', {
+          level: 4000,
+        }),
+        named(course('CS5425', [lesson('Lecture', '1', 'Thursday', '1830', '2030')]), 'Big Data Systems', {
+          aliases: ['CS4225'],
+          preclusion,
+        }),
+        named(course('CS4221', [lesson('Lecture', '1', 'Friday', '1830', '2030')], {}, 1), 'Database Tuning', {
+          level: 4000,
+          aliases: ['CS5421'],
+        }),
+        named(course('CS5421', [lesson('Lecture', '1', 'Friday', '1830', '2030')]), 'Database Tuning'),
+      ],
+    };
+    window.localStorage.setItem(PLAN_KEY, 'c=CS5425');
+    // CS4221 and CS5421 are both only marked as taken: nothing to say about this plan.
+    window.localStorage.setItem(TAKEN_KEY, 'CS4225,CS4221,CS5421');
+    render(
+      <StoreProvider catalogue={paired} route={{ view: 'planner', param: null, query: '' }}>
+        <Planner />
+      </StoreProvider>,
+    );
+    const region = checks();
+    expect(region).toHaveTextContent(
+      'You marked CS4225 as taken and CS5425 is in this plan. NUSMods lists one as another code for the other.',
+    );
+    expect(region).toHaveTextContent(
+      `The preclusion text NUSMods lists for CS5425, which is in this plan, names CS4225, which you marked as taken: ${preclusion}`,
+    );
+    const flags = [...region.querySelectorAll('.pc-flag')].map((li) => li.textContent ?? '');
+    expect(flags).toHaveLength(2);
+    expect(flags.join(' ')).not.toMatch(/CS4221|CS5421/);
+  });
+
+  it('keeps the taken list when a plan arrives in a link, and when the plan is cleared', async () => {
+    const user = userEvent.setup();
+    renderRecord('c=FT5006', 'IT5001', 'c=IT5003');
+    const banner = within(screen.getByRole('region', { name: 'The link you opened carries a different plan' }));
+    expect(banner.getByText(/Courses you marked as taken stay as they are\./)).toBeInTheDocument();
+    await user.click(banner.getByRole('button', { name: 'Use the plan from the link' }));
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('IT5001');
+
+    const share = within(screen.getByRole('region', { name: 'Share, print or reset' }));
+    await user.click(share.getByRole('button', { name: 'Clear my plan' }));
+    expect(share.getByText(/Courses marked as taken stay marked\./)).toBeInTheDocument();
+    await user.click(share.getByRole('button', { name: 'Yes, clear my plan' }));
+    expect(window.localStorage.getItem(PLAN_KEY)).toBeNull();
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('IT5001');
+  });
+
+  it('badges a taken course in the plan and in the search matches', async () => {
+    const user = userEvent.setup();
+    renderRecord('c=IT5003', 'IT5003,IT5005');
+    expect(within(yourCourses()).getByText('Data Structures').closest('li')).toHaveTextContent('Marked as Taken');
+    await user.type(searchBox(), 'IT5005');
+    expect(matches()[0]).toHaveTextContent('Marked as Taken');
   });
 });

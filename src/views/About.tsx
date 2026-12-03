@@ -88,6 +88,15 @@ export function About() {
             code, not a ruling on what counts toward the degree. The <a href={buildHash('rules')}>Rules page</a> shows
             what the public pages say.
           </dd>
+          <dt>Courses marked as taken</dt>
+          <dd>
+            Only what you mark on the Planner or on a course card. This site does not see your grades, passes or
+            exemptions. It uses the list to leave those courses out of the Planner&apos;s list of other courses and out
+            of the ranked list on Find by topic unless you ask to see them, to say so when one is also in your plan or
+            when NUSMods pairs one with a course in your plan (as another code, or in preclusion text), and to count
+            them apart from your plan beside the rules, with the Units NUSMods lists for each code now. The counts are
+            arithmetic, not a ruling on the degree.
+          </dd>
           <dt>Topic tags</dt>
           <dd>
             This site's own labels, chosen from each course's NUSMods description. They are a judgement, not data. If
@@ -129,13 +138,14 @@ export function About() {
       </section>
 
       <section aria-labelledby="ab-quiz">
-        <h3 id="ab-quiz">How the quiz works</h3>
+        <h3 id="ab-quiz">How Find by topic works</h3>
         <p>
-          The <a href={buildHash('quiz')}>quiz</a> adds fixed points when a course matches an answer, and lists every
-          reason a course matched, missed or could not be judged. There is no model and no hidden weighting; the points
-          table is on the quiz page. It judges answers from this site's topic tags and the NUSMods timetable and exam
-          dates, not from reviews. It knows nothing about your background or the degree rules. A high count means a
-          course matches what you ticked, nothing more.
+          <a href={buildHash('shortlist')}>Find by topic</a> adds fixed points when a course matches an answer, and
+          lists every reason a course matched, missed or could not be judged. There is no model and no hidden weighting;
+          the points table is on that page. It judges answers from this site's topic tags and the NUSMods timetable and
+          exam dates, not from reviews. It knows nothing about your background or the degree rules, and it leaves out
+          the courses you marked as taken unless you ask to see them. A high count means a course matches what you
+          ticked, nothing more.
         </p>
       </section>
 
@@ -144,14 +154,17 @@ export function About() {
         <ul>
           <li>No account, no cookies, no analytics, no advertising, no requests to any other site.</li>
           <li>
-            Your plan and the theme you pick stay in this browser's storage. Clearing the plan removes the plan;
-            clearing the browser's site data removes both.
+            Your plan, the courses you mark as taken and the theme you pick stay in this browser's storage. Clearing the
+            plan removes the plan, not the courses marked as taken; clearing the browser's site data removes all three.
           </li>
-          <li>Quiz answers are kept for this tab only. They go when you close the tab or press "Clear my answers".</li>
+          <li>
+            Your answers on Find by topic are kept for this tab only. They go when you close the tab or press "Clear my
+            answers".
+          </li>
           <li>
             A link you copy from the planner contains the plan itself: course codes, chosen classes, lesson types left
             out of the check, and the days, times, weeks and labels of your other commitments. Anyone you send it to can
-            read those.
+            read those. It does not contain the courses you marked as taken.
           </li>
           <li>
             The site is hosted on GitHub Pages. GitHub's documentation says that when a Pages site is visited, the

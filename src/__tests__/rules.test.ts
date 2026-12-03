@@ -1,4 +1,5 @@
-import { factsBySection, hostOf, notesFor, onlyFromNusmods } from '../lib/facts';
+import realFacts from '../data/facts.json';
+import { factsBySection, hostOf, notesFor, onlyFromNusmods, sourceLabel } from '../lib/facts';
 import type { Fact, FactFile } from '../lib/facts';
 import { countFacts, resolveAnchor, sectionViews } from '../views/rules/logic';
 
@@ -63,6 +64,48 @@ describe('fact file helpers', () => {
   it('shows a short host for a source and nothing for a bad URL', () => {
     expect(hostOf('https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/')).toBe('comp.nus.edu.sg');
     expect(hostOf('not a url')).toBe('');
+  });
+
+  it('names a source by its site and its page, so two links to one site read differently', () => {
+    expect(sourceLabel('https://www.comp.nus.edu.sg/')).toBe('comp.nus.edu.sg');
+    expect(sourceLabel('https://www.comp.nus.edu.sg/contactus')).toBe('comp.nus.edu.sg/contactus');
+    expect(sourceLabel('https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/')).toBe('comp.nus.edu.sg/…/mcomp-gen');
+    expect(sourceLabel('https://example.org/files/Annex%20A.pdf')).toBe('example.org/…/Annex A.pdf');
+    expect(sourceLabel('https://example.org/a/%E0%A4%A')).toBe('example.org/…/%E0%A4%A');
+    expect(sourceLabel('not a url')).toBe('');
+  });
+
+  it('keeps a folder named for a year, so two years of one file read differently', () => {
+    expect(sourceLabel('https://api.nusmods.com/v2/2026-2027/moduleList.json')).toBe(
+      'api.nusmods.com/…/2026-2027/moduleList.json',
+    );
+    expect(sourceLabel('https://api.nusmods.com/v2/2027-2028/moduleList.json')).toBe(
+      'api.nusmods.com/…/2027-2028/moduleList.json',
+    );
+    expect(sourceLabel('https://example.org/2026/a%20b.pdf')).toBe('example.org/2026/a b.pdf');
+    // A month folder is not a year: the label stays short.
+    expect(sourceLabel('https://www.comp.nus.edu.sg/wp-content/uploads/2026/11/Annex.pdf')).toBe(
+      'comp.nus.edu.sg/…/Annex.pdf',
+    );
+    // Every source link in the fact file now reads differently, except one page reached with and without "www.".
+    const urls = new Set<string>();
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk);
+      else if (value && typeof value === 'object') {
+        for (const [key, inner] of Object.entries(value)) {
+          if (key === 'url' && typeof inner === 'string') urls.add(inner);
+          else walk(inner);
+        }
+      }
+    };
+    walk(realFacts);
+    expect(urls.size).toBeGreaterThan(50);
+    const byLabel = new Map<string, Set<string>>();
+    for (const url of urls) {
+      const key = sourceLabel(url);
+      byLabel.set(key, (byLabel.get(key) ?? new Set()).add(new URL(url).pathname));
+    }
+    for (const [label, paths] of byLabel) expect([label, paths.size]).toEqual([label, 1]);
   });
 });
 

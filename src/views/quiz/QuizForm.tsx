@@ -18,7 +18,7 @@ const TIME: Option<Answers['time']>[] = [
   { value: 'any', label: 'No preference' },
 ];
 const EXAM: Option<Answers['exam']>[] = [
-  { value: 'none', label: 'Prefer none listed' },
+  { value: 'none', label: 'Prefer no final exam listed' },
   { value: 'any', label: 'No preference' },
 ];
 
@@ -148,10 +148,7 @@ export function QuizForm({ answers, topics, kept, onChange, onClear, onShowList 
         number={4}
         legend="Days to keep free of class"
         hint={
-          <>
-            A course scores only if one class of every lesson type can be picked so that none of them meets on any day
-            you tick. {worth(POINTS.freeDay)}
-          </>
+          <>A course scores if its classes can be picked so none falls on a day you tick. {worth(POINTS.freeDay)}</>
         }
       >
         <div className="qz-options">
@@ -175,8 +172,9 @@ export function QuizForm({ answers, topics, kept, onChange, onClear, onShowList 
         legend="Filter"
         hint={
           <>
-            Not a scoring question. It takes courses off the list and gives no points. This site keeps degree rules on
-            the <a href={buildHash('rules')}>Rules page</a>, not here.
+            Not a scoring question. It takes courses off the list and gives no points. Courses you mark as taken in the{' '}
+            <a href={buildHash('planner')}>Planner</a> are left out too, unless you ask to see them. This site keeps
+            degree rules on the <a href={buildHash('rules')}>Rules page</a>, not here.
           </>
         }
       >
@@ -194,13 +192,13 @@ export function QuizForm({ answers, topics, kept, onChange, onClear, onShowList 
 
       {!kept && (
         <p className="qz-unkept status warn small" role="status">
-          This browser did not let the site keep your answers. They last until you reload or leave the quiz page.
+          This browser did not let the site keep your answers. They last until you reload or leave this page.
         </p>
       )}
 
       <div className="qz-form-actions no-print">
         <button type="button" className="button primary qz-jump" onClick={onShowList}>
-          Show my list
+          Show my shortlist
         </button>
         <button type="button" className="button" onClick={onClear}>
           Clear my answers

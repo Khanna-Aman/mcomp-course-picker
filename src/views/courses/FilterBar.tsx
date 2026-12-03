@@ -143,11 +143,11 @@ export function FilterBar({ filters, onChange, topics, semester, planActive }: P
             onChange={(noExam) => set({ noExam })}
           />
           <Check
-            label="Fits my plan"
+            label="No clash with my plan"
             hint={
               planActive
                 ? 'In your plan already, or neither its classes nor its exam clash with it.'
-                : 'Your plan is empty, so there is nothing to fit a course beside. Add a course first.'
+                : 'Your plan is empty, so there is nothing to clash with. Add a course first.'
             }
             checked={filters.fits && planActive}
             disabled={!planActive}

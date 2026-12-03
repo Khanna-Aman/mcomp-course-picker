@@ -1,5 +1,5 @@
 /*
- * The preference quiz: a paper form on the left (above, on a phone) and the
+ * The Find by topic page: a paper form on the left (above, on a phone) and the
  * marked-up list it produces. Colours come from tokens.css only.
  *
  * base.css loads before this file (src/main.tsx), so a rule here wins a tie
@@ -151,6 +151,47 @@
 
 .qz-summary p {
   text-wrap: pretty;
+}
+
+/* A button that reads as a link inside a sentence, with a 36px target. */
+.qz-linkish {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-block: -9px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.qz-linkish:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The badges and topic tags of a row, main topic first, so a row says why a topic scored 3 or 2. */
+.qz-topics-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-1) 6px;
+}
+
+.tag.qz-topic {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.tag.qz-topic-main {
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .qz-plan-notes {

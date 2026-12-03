@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { GroupBadge } from '../../components/GroupBadge';
 import { ReportLink } from '../../components/ReportLink';
+import { TakenBadge } from '../../components/TakenBadge';
 import type { CheckResult, Selection } from '../../lib/clash';
 import { fitOf } from '../../lib/fit';
 import type { FitKind } from '../../lib/fit';
@@ -8,6 +9,7 @@ import { planIsEmpty } from '../../lib/plan';
 import { buildHash } from '../../lib/route';
 import type { CourseGroup } from '../../lib/types';
 import { useStore } from '../../state/store';
+import { joinList } from '../courses/logic';
 import { MAX_COURSES } from './blocks';
 import { isRepeatClick } from './clicks';
 import {
@@ -19,6 +21,7 @@ import {
   filterRows,
   fitNotes,
   offeredCourses,
+  otherCourses,
 } from './fitRows';
 import type { FitFilters, FitRow } from './fitRows';
 import { recall, rememberFit } from './viewMemory';
@@ -55,9 +58,9 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** Section F: every other Semester 2 course in the snapshot, with whether it fits beside the plan. */
+/** Section F: every other Semester 2 course in the snapshot, with whether it clashes with the plan. */
 export function FitList({ selection, result, full, onAdd }: Props) {
-  const { plan, courses, semester } = useStore();
+  const { plan, courses, semester, isTaken } = useStore();
   const id = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -66,7 +69,7 @@ export function FitList({ selection, result, full, onAdd }: Props) {
   // The filters outlive a visit to a course card: see viewMemory.
   const [filters, setFilters] = useState<FitMemory>(() => recall().fit);
   const [added, setAdded] = useState('');
-  const { query, group, level } = filters;
+  const { query, group, level, showTaken } = filters;
 
   const change = (patch: Partial<FitMemory>) => {
     rememberFit(patch);
@@ -78,13 +81,15 @@ export function FitList({ selection, result, full, onAdd }: Props) {
   const emptyPlan = planIsEmpty(plan);
   const onlyFit = filters.onlyFit ?? plan.courses.length > 0;
 
-  // About ninety clash checks: recomputed only when the plan or the snapshot changes.
-  const rows = useMemo<FitRow[]>(() => {
-    const inPlan = new Set(plan.courses);
-    return offeredCourses(courses.values(), semester)
-      .filter((course) => !inPlan.has(course.code))
-      .map((course) => ({ course, fit: fitOf(selection, result, course) }));
-  }, [courses, semester, plan.courses, selection, result]);
+  // About ninety clash checks: recomputed only when the plan, the taken list or the snapshot changes.
+  const { rows, takenOut, takenHere } = useMemo(() => {
+    const others = otherCourses(offeredCourses(courses.values(), semester), new Set(plan.courses), isTaken, showTaken);
+    return {
+      rows: others.courses.map<FitRow>((course) => ({ course, fit: fitOf(selection, result, course) })),
+      takenOut: others.takenOut,
+      takenHere: others.takenHere,
+    };
+  }, [courses, semester, plan.courses, isTaken, showTaken, selection, result]);
 
   const counts = useMemo(() => countFits(rows), [rows]);
   const examOnly = useMemo(() => countKind(rows, 'exam-clash'), [rows]);
@@ -118,17 +123,31 @@ export function FitList({ selection, result, full, onAdd }: Props) {
     <section className="pl-section no-print" aria-labelledby="pl-fit-heading">
       <div className="pl-head">
         <h3 id="pl-fit-heading" ref={headingRef} tabIndex={-1}>
-          What still fits
+          Other courses with no clash
         </h3>
       </div>
 
       <p className="muted">
         {emptyPlan
-          ? 'An empty plan clashes with nothing, so every course with a timetable fits. Add a course and this list shows what still fits beside it.'
+          ? 'An empty plan clashes with nothing. Add a course and this list shows which others still have no clash with it.'
           : `Every other Semester ${semester} course in this site's snapshot of NUSMods, checked against your plan with the same clash check.`}{' '}
         The snapshot does not hold every course on NUSMods:{' '}
         <a href={buildHash('about')}>the About page says which codes it covers</a>.
       </p>
+
+      {takenHere > 0 && (
+        <p className="small">
+          {/* The filters below still apply, so the line does not promise that every marked course is now shown. */}
+          {showTaken
+            ? 'Courses you marked as taken are back in this list, each with a Taken badge, unless a filter below leaves them out. '
+            : `Left out of this list because you marked ${takenOut.length === 1 ? 'it' : 'them'} as taken: ${joinList(
+                takenOut,
+              )}. `}
+          <button type="button" className="pl-linkish" onClick={() => change({ showTaken: !showTaken })}>
+            {showTaken ? 'Leave them out' : 'Show them'}
+          </button>
+        </p>
+      )}
 
       <div className="pl-filters">
         <div className="pl-field pl-field-grow">
@@ -180,7 +199,7 @@ export function FitList({ selection, result, full, onAdd }: Props) {
         </div>
         <label className="pl-check pl-filter-check">
           <input type="checkbox" checked={onlyFit} onChange={(event) => change({ onlyFit: event.target.checked })} />
-          <span>Only show courses that fit</span>
+          <span>Only courses with no clash</span>
         </label>
       </div>
 
@@ -188,15 +207,16 @@ export function FitList({ selection, result, full, onAdd }: Props) {
         <p className="pl-fit-count" role="status">
           {added ? `${added} ` : ''}
           <strong>
-            {/* A plan that already clashes has no course that "fits": the honest count is of those that add nothing. */}
-            {counts.fits} of {counts.total} courses {result.conflicts.length > 0 ? 'add no new clash' : 'fit'}.
+            {/* A plan that already clashes has no course with "no clash": the honest count is of those that add nothing. */}
+            {counts.fits} of {counts.total} courses {result.conflicts.length > 0 ? 'add no new clash' : 'have no clash'}
+            .
           </strong>{' '}
           {shown.length} shown.
         </p>
         {(examOnly > 0 || counts.unchecked > 0 || full) && (
           <p className="small muted">
             {examOnly > 0
-              ? `${plural(examOnly, 'more course has', 'more courses have')} classes that fit but an exam that overlaps one in your plan${
+              ? `${plural(examOnly, 'more course has', 'more courses have')} classes with no clash but an exam that overlaps one in your plan${
                   onlyFit ? `: untick the box to see ${examOnly === 1 ? 'it' : 'them'}` : ''
                 }. `
               : ''}
@@ -210,7 +230,7 @@ export function FitList({ selection, result, full, onAdd }: Props) {
         {grouped.length === 0 && (
           <p className="muted">
             No course matches these filters.
-            {onlyFit && rows.length > 0 ? ' Untick "Only show courses that fit" to see the ones that clash.' : ''}
+            {onlyFit && rows.length > 0 ? ' Untick "Only courses with no clash" to see the ones that clash.' : ''}
           </p>
         )}
         {grouped.map(({ group: g, rows: groupRows }) => (
@@ -232,7 +252,7 @@ export function FitList({ selection, result, full, onAdd }: Props) {
                       {/* The code keeps two courses with one title apart for a screen reader. */}
                       <span className="visually-hidden"> {course.code} course card</span>
                     </a>{' '}
-                    <GroupBadge course={course} />
+                    <GroupBadge course={course} /> {isTaken(course.code) ? <TakenBadge /> : null}
                   </span>
                   <span className={`pl-fit-text small ${TONE[fit.kind]}`}>{fitNotes(fit, emptyPlan)}</span>
                   <button
@@ -256,7 +276,7 @@ export function FitList({ selection, result, full, onAdd }: Props) {
 
       <p className="small muted">
         Timetables and exam dates are the ones NUSMods lists.{' '}
-        <ReportLink where="the planner list of courses that fit" />
+        <ReportLink where="the planner list of other courses with no clash" />
       </p>
     </section>
   );

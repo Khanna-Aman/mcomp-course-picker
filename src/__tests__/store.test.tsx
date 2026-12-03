@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { EMPTY_PLAN, MAX_COURSES } from '../lib/plan';
+import { EMPTY_PLAN, encodePlan, MAX_COURSES, MAX_TAKEN } from '../lib/plan';
 import type { Catalogue } from '../lib/types';
 import { refuseStorage } from '../setupTests';
 import { StoreProvider } from '../state/StoreProvider';
@@ -15,14 +15,14 @@ const CATALOGUE: Catalogue = {
   courses: codes.map((code) => course(code, [lesson('Lecture', '1', 'Monday', '0900', '1000')])),
 };
 
-function mount(): { current: () => Store } {
+function mount(query = ''): { current: () => Store } {
   let latest: Store | null = null;
   function Probe() {
     latest = useStore();
     return null;
   }
   render(
-    <StoreProvider catalogue={CATALOGUE} route={{ view: 'courses', param: null, query: '' }}>
+    <StoreProvider catalogue={CATALOGUE} route={{ view: query ? 'planner' : 'courses', param: null, query }}>
       <Probe />
     </StoreProvider>,
   );
@@ -89,5 +89,101 @@ describe('the store', () => {
     });
     expect(store.current().plan.courses).toEqual(['ZZ5001']);
     expect(store.current().planSaved).toBe(false);
+  });
+});
+
+describe('the courses marked as taken', () => {
+  const TAKEN_KEY = 'mcp-taken';
+
+  it('saves them under their own key, apart from the plan', () => {
+    const store = mount();
+    act(() => {
+      store.current().toggleTaken('ZZ5001');
+      store.current().toggleTaken('IT5001');
+    });
+    expect(store.current().taken).toEqual(['ZZ5001', 'IT5001']);
+    expect(store.current().isTaken('IT5001')).toBe(true);
+    expect(store.current().takenCourses.map((c) => c.code)).toEqual(['ZZ5001']);
+    expect(store.current().unknownTaken).toEqual(['IT5001']);
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('ZZ5001,IT5001');
+    expect(window.localStorage.getItem('mcp-plan')).toBeNull();
+
+    act(() => {
+      store.current().toggleTaken('ZZ5001');
+      store.current().toggleTaken('IT5001');
+    });
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBeNull();
+  });
+
+  it('reads a stored list strictly and refuses one more than the cap', () => {
+    const full = Array.from({ length: MAX_TAKEN }, (_, i) => `QQ${5000 + i}`);
+    window.localStorage.setItem(TAKEN_KEY, [...full, 'QQ6000', 'junk'].join(','));
+    const store = mount();
+    expect(store.current().taken).toEqual(full);
+    let added = true;
+    act(() => {
+      added = store.current().toggleTaken('ZZ5001');
+    });
+    expect(added).toBe(false);
+    expect(store.current().isTaken('ZZ5001')).toBe(false);
+  });
+
+  it('never puts them in the plan, and a plan from a link leaves them as they are', () => {
+    window.localStorage.setItem(TAKEN_KEY, 'ZZ5001,ZZ5002');
+    window.localStorage.setItem('mcp-plan', 'c=ZZ5003');
+    const store = mount('c=ZZ5004');
+    expect(store.current().pendingPlan).not.toBeNull();
+    expect(encodePlan(store.current().plan)).not.toMatch(/ZZ5001|ZZ5002/);
+    act(() => {
+      store.current().acceptPending();
+    });
+    expect(store.current().plan.courses).toEqual(['ZZ5004']);
+    expect(store.current().taken).toEqual(['ZZ5001', 'ZZ5002']);
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('ZZ5001,ZZ5002');
+  });
+
+  it('adopts a link with no saved plan and still leaves them as they are', () => {
+    window.localStorage.setItem(TAKEN_KEY, 'ZZ5001');
+    const store = mount('c=ZZ5004');
+    expect(store.current().plan.courses).toEqual(['ZZ5004']);
+    expect(store.current().taken).toEqual(['ZZ5001']);
+  });
+
+  it('says they are not saved when the browser refuses storage, and keeps them for the visit', () => {
+    refuseStorage();
+    const store = mount();
+    act(() => {
+      store.current().toggleTaken('ZZ5001');
+    });
+    expect(store.current().taken).toEqual(['ZZ5001']);
+    expect(store.current().planSaved).toBe(false);
+  });
+
+  it('takes the copy another tab saved, so marking here does not undo a mark made there', () => {
+    const store = mount();
+    act(() => {
+      store.current().toggleTaken('ZZ5001');
+    });
+    // Another tab, opened before, marks ZZ5002 on a list that already holds ZZ5001; the browser tells this tab.
+    act(() => {
+      window.localStorage.setItem(TAKEN_KEY, 'ZZ5001,ZZ5002');
+      window.dispatchEvent(new StorageEvent('storage', { key: TAKEN_KEY, newValue: 'ZZ5001,ZZ5002' }));
+    });
+    expect(store.current().taken).toEqual(['ZZ5001', 'ZZ5002']);
+    act(() => {
+      store.current().toggleTaken('ZZ5003');
+    });
+    expect(window.localStorage.getItem(TAKEN_KEY)).toBe('ZZ5001,ZZ5002,ZZ5003');
+
+    // Other keys change nothing; a cleared store (key null) is read again.
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'mcp-theme', newValue: 'dark' }));
+    });
+    expect(store.current().taken).toEqual(['ZZ5001', 'ZZ5002', 'ZZ5003']);
+    act(() => {
+      window.localStorage.removeItem(TAKEN_KEY);
+      window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    });
+    expect(store.current().taken).toEqual([]);
   });
 });

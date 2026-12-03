@@ -3,16 +3,58 @@ import {
   blockTimesAllowed,
   cleanLabel,
   decodePlan,
+  decodeTaken,
   encodePlan,
+  encodeTaken,
   END_TIMES,
   formatWeeks,
+  isCourseCode,
+  MAX_TAKEN,
   parseWeeks,
   planIsEmpty,
   EMPTY_PLAN,
   START_TIMES,
+  withTakenToggled,
 } from '../lib/plan';
 import type { Plan } from '../lib/plan';
 import { BLOCK_DAYS as FORM_DAYS, END_TIMES as FORM_ENDS, START_TIMES as FORM_STARTS } from '../views/planner/blocks';
+
+describe('the list of courses marked as taken', () => {
+  it('reads codes of the known shape, upper case, each once and in order', () => {
+    expect(decodeTaken('IT5001,it5004, IT5100A ,IT5001')).toEqual(['IT5001', 'IT5004', 'IT5100A']);
+    expect(decodeTaken('')).toEqual([]);
+    expect(decodeTaken('IT5001,<script>,CS 5228,IT50011,ABCD5001,,')).toEqual(['IT5001']);
+  });
+
+  it('keeps no more than MAX_TAKEN codes from a stored list', () => {
+    const long = Array.from({ length: MAX_TAKEN + 5 }, (_, i) => `ZZ${5000 + i}`);
+    const read = decodeTaken(long.join(','));
+    expect(read).toHaveLength(MAX_TAKEN);
+    expect(read).toEqual(long.slice(0, MAX_TAKEN));
+  });
+
+  it('writes back what it reads', () => {
+    expect(decodeTaken(encodeTaken(['IT5001', 'CS5228']))).toEqual(['IT5001', 'CS5228']);
+    expect(encodeTaken([])).toBe('');
+  });
+
+  it('adds and removes a code, and refuses a full list or text that is not a code', () => {
+    const one = withTakenToggled([], 'IT5001');
+    expect(one).toEqual(['IT5001']);
+    expect(withTakenToggled(one, 'IT5001')).toEqual([]);
+    expect(withTakenToggled(one, 'not a code')).toBe(one);
+    const full = Array.from({ length: MAX_TAKEN }, (_, i) => `ZZ${5000 + i}`);
+    expect(withTakenToggled(full, 'IT5001')).toBe(full);
+    expect(withTakenToggled(full, 'ZZ5000')).toHaveLength(MAX_TAKEN - 1);
+  });
+
+  it('knows a course code when it sees one', () => {
+    expect(isCourseCode('IT5100A')).toBe(true);
+    expect(isCourseCode('CS4248')).toBe(true);
+    expect(isCourseCode('it5001')).toBe(false);
+    expect(isCourseCode('IT5001,IT5002')).toBe(false);
+  });
+});
 
 describe('week ranges in a link', () => {
   it('parses ranges and singles, and drops anything outside 1 to 13', () => {

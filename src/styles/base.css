@@ -65,6 +65,12 @@ textarea {
   color: inherit;
 }
 
+/* The browser's own placeholder grey is 3.5:1 on a dark field. Firefox also fades it, hence the opacity. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -291,6 +297,14 @@ textarea {
   border-color: var(--elective);
 }
 
+/* A course the student marked as taken: ink on paper, so it never reads as a degree bucket. */
+.badge-taken {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
 /* Highlighter: what the student has picked. */
 .marked {
   background: linear-gradient(transparent 12%, var(--mark) 12%, var(--mark) 88%, transparent 88%);
@@ -336,11 +350,44 @@ main {
   overflow-wrap: anywhere;
 }
 
-.sources-quote summary {
+/*
+ * A fold that opens on request. Its summary draws its own arrow, the same in
+ * every browser, and the arrow is hidden from screen readers, which already
+ * say whether the fold is open.
+ */
+.fold > summary {
+  list-style: none;
   cursor: pointer;
-  color: var(--muted);
+  width: fit-content;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::before {
+  content: '\25B8';
+  content: '\25B8' / '';
   display: inline-block;
+  width: 1.1em;
+  text-decoration: none;
+}
+
+.fold[open] > summary::before {
+  content: '\25BE';
+  content: '\25BE' / '';
+}
+
+/* Reads as a link: the quote it opens is the proof behind the statement. */
+.sources-quote > summary {
+  color: var(--accent);
   padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sources-quote > summary:hover {
+  text-decoration-thickness: 2px;
 }
 
 .sources-quote blockquote {

@@ -80,6 +80,34 @@ const cardFor = (code: string) => list().getByRole('article', { name: new RegExp
 
 // Each test starts with empty storage (src/setupTests.ts).
 
+describe('Courses, marking a course as taken', () => {
+  it('marks and unmarks a course from its card, with a badge, and keeps it out of the plan', async () => {
+    const user = userEvent.setup();
+    renderCourses(null, 'c=CS5242');
+    const card = within(cardFor('IT5003'));
+    expect(card.queryByText('Taken')).not.toBeInTheDocument();
+    await user.click(card.getByRole('button', { name: 'Mark as taken IT5003' }));
+    expect(window.localStorage.getItem('mcp-taken')).toBe('IT5003');
+    expect(window.localStorage.getItem('mcp-plan')).toBe('c=CS5242');
+    expect(cardFor('IT5003')).toHaveTextContent('Marked as Taken');
+    expect(screen.getByText('IT5003 marked as taken.')).toBeInTheDocument();
+    // The card stays on the list: this page shows every course and only adds the badge.
+    expect(listed()).toContain('IT5003');
+
+    await user.click(card.getByRole('button', { name: 'Unmark as taken IT5003' }));
+    expect(window.localStorage.getItem('mcp-taken')).toBeNull();
+    expect(screen.getByText('IT5003 is no longer marked as taken.')).toBeInTheDocument();
+    expect(card.queryByText('Taken')).not.toBeInTheDocument();
+  });
+
+  it('shows the badge for a course marked earlier', () => {
+    window.localStorage.setItem('mcp-taken', 'CS5242,ZZ9999');
+    renderCourses();
+    expect(within(cardFor('CS5242')).getByText('Taken')).toBeInTheDocument();
+    expect(within(cardFor('IT5003')).queryByText('Taken')).not.toBeInTheDocument();
+  });
+});
+
 describe('Courses', () => {
   it('lists the courses NUSMods lists for Semester 2 and says how many are hidden', () => {
     renderCourses();
@@ -324,7 +352,7 @@ describe('Courses', () => {
   it('offers the fit filter only when there is a plan', async () => {
     const user = userEvent.setup();
     renderCourses();
-    const fits = screen.getByRole('checkbox', { name: 'Fits my plan' });
+    const fits = screen.getByRole('checkbox', { name: 'No clash with my plan' });
     expect(fits).toBeDisabled();
     expect(fits).toHaveAccessibleDescription(/Your plan is empty/);
 
@@ -399,7 +427,7 @@ describe('Courses', () => {
     const user = userEvent.setup();
     renderCourses();
     const sentence = list().getByText(
-      'This browser is not letting the site save your plan, so it lasts until you close or reload this page.',
+      'This browser is not letting the site save your plan or the courses you marked as taken, so they last until you close or reload this page.',
     );
     expect(sentence).toBeInTheDocument();
     await user.click(within(cardFor('CS5242')).getByRole('button', { name: 'Add to plan CS5242' }));
@@ -473,7 +501,7 @@ describe('Courses', () => {
   it('switches the fit filter off for good when the plan empties', async () => {
     const user = userEvent.setup();
     renderCourses(null, 'c=CS5242');
-    const fits = screen.getByRole('checkbox', { name: 'Fits my plan' });
+    const fits = screen.getByRole('checkbox', { name: 'No clash with my plan' });
     await user.click(fits);
     expect(fits).toBeChecked();
     expect(listed()).toEqual(['CS5242', 'IS4151', 'IS5451', 'IT5003']);
@@ -495,7 +523,7 @@ describe('Courses', () => {
   it('moves focus to the count when removing a course takes its card off the list', async () => {
     const user = userEvent.setup();
     renderCourses(null, 'c=CS5242,CS5999');
-    await user.click(screen.getByRole('checkbox', { name: 'Fits my plan' }));
+    await user.click(screen.getByRole('checkbox', { name: 'No clash with my plan' }));
     expect(listed()).toContain('CS5999');
 
     // Out of the plan, CS5999 clashes with CS5242, so the fit filter drops its card and the button with it.

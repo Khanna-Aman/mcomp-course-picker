@@ -21,6 +21,13 @@ describe('hash routes', () => {
     expect(buildHash('courses', '\uDC00', 'x=1')).toBe('#/courses?x=1');
   });
 
+  it('opens the Find by topic page at #/shortlist, and at the old #/quiz address too', () => {
+    expect(buildHash('shortlist')).toBe('#/shortlist');
+    expect(parseHash('#/shortlist')).toEqual({ view: 'shortlist', param: null, query: '' });
+    expect(parseHash('#/quiz')).toEqual({ view: 'shortlist', param: null, query: '' });
+    expect(parseHash('#/quiz?x=1')).toEqual({ view: 'shortlist', param: null, query: 'x=1' });
+  });
+
   it('builds the hash it can parse', () => {
     expect(buildHash('courses', 'CS5242')).toBe('#/courses/CS5242');
     expect(buildHash('planner', null, 'c=IT5003')).toBe('#/planner?c=IT5003');

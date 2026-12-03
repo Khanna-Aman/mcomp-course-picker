@@ -5,7 +5,9 @@ import type { BusyBlock, Day } from './types';
  * A plan is the student's working selection. It lives in the page URL (so a
  * plan can be shared as a link) and in localStorage (so it survives a reload).
  * Nothing is sent to a server. Everything read back from a URL is treated as
- * untrusted text and validated field by field.
+ * untrusted text and validated field by field. The list of courses marked as
+ * taken (at the end of this file) is stored beside the plan but never put in
+ * a link.
  */
 
 export interface Plan {
@@ -172,4 +174,46 @@ export function decodePlan(query: string): Plan {
 
 export function planIsEmpty(plan: Plan): boolean {
   return plan.courses.length === 0 && plan.blocks.length === 0;
+}
+
+/*
+ * Courses the student marked as taken in an earlier semester. The list is kept
+ * in this browser beside the plan and is never put into a plan link: a shared
+ * plan should not carry someone's record. It holds course codes only. The site
+ * knows nothing more about them: not the grade, not whether a course counted.
+ */
+
+/** The most codes the taken list keeps. 52 Units at 2 Units a course is 26 courses; a few more leave room for one taken twice. */
+export const MAX_TAKEN = 30;
+
+/** True for text with the shape of a course code, such as IT5001 or IT5100A. */
+export function isCourseCode(text: string): boolean {
+  return CODE.test(text);
+}
+
+/** The taken list as it is stored: "IT5001,IT5004". */
+export function encodeTaken(codes: readonly string[]): string {
+  return codes.join(',');
+}
+
+/**
+ * Reads a stored taken list. Codes of the known shape are kept, upper case,
+ * each once and in their order, up to MAX_TAKEN. Anything else is dropped.
+ * A code the snapshot does not hold is kept: the pages show it as a code.
+ */
+export function decodeTaken(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(',')) {
+    if (out.length >= MAX_TAKEN) break;
+    const code = part.trim().toUpperCase();
+    if (CODE.test(code) && !out.includes(code)) out.push(code);
+  }
+  return out;
+}
+
+/** The list with the code added, or without it if it was there. A full list, or text that is not a code, changes nothing. */
+export function withTakenToggled(taken: readonly string[], code: string): readonly string[] {
+  if (taken.includes(code)) return taken.filter((c) => c !== code);
+  if (taken.length >= MAX_TAKEN || !CODE.test(code)) return taken;
+  return [...taken, code];
 }

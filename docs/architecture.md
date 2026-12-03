@@ -13,13 +13,13 @@ flowchart LR
     DESC["NUSMods course descriptions"] --> CARDS["src/data/cards.json<br/>code + topic tags"]
   end
   subgraph Browser["Browser"]
-    CAT --> STORE["StoreProvider<br/>catalogue + cards + plan"]
+    CAT --> STORE["StoreProvider<br/>catalogue + cards + plan + taken"]
     CARDS --> STORE
     FACTS --> RULES["Rules, plan counts, course notes"]
     STORE --> ENGINE["src/lib/clash.ts"]
     ENGINE --> FIT["src/lib/fit.ts<br/>plain-words verdicts"]
-    FIT --> VIEWS["Planner / Courses / Quiz"]
-    STORE <--> LS[("localStorage<br/>mcp-plan")]
+    FIT --> VIEWS["Planner / Courses / Find by topic"]
+    STORE <--> LS[("localStorage<br/>mcp-plan, mcp-taken")]
   end
 ```
 
@@ -44,7 +44,7 @@ Every statement about the degree, registration and the calendar is a row: statem
 
 Five NUS pages (Registrar, Finance and CourseReg) block automated readers. The author opened them in a browser and saved the text. Rows from those pages were written from the saved text, every quote was checked as an exact substring of it, and each row's caveat says how the page was read. These rows were added after the completeness critic's read-through. A later pass cross-checked them against every other row, and against each other. A page that needs an NUS login is pointed to and never quoted.
 
-Pages never state a rule in their own words. The Rules page renders the rows. The planner shows plain counts from the plan (`src/lib/plancounts.ts`) beside the relevant row, fetched by id, and does not rule on whether a plan is allowed. A course with its own exam-date row (`EXAM_DATE_FACTS` in `src/lib/facts.ts`) shows that row beside its exam in the planner and on its card; the exam check still uses the NUSMods date only. Questions with no public answer are listed as open, with where to ask.
+Pages never state a rule in their own words. The Rules page renders the rows. The planner shows plain counts from the plan (`src/lib/plancounts.ts`) beside the relevant row, fetched by id, and does not rule on whether a plan is allowed. Where a count could be read as meeting a rule (Units per semester, essential courses, the capstone), the row's own scope line is shown under it too. When the student has marked courses as taken, the Units, IT50xx, level-4000 and Industry Readiness counts are split into marked as taken, this plan and together (`takenSplit`, a course in both added once); the Units-per-semester row stays on the plan alone. Units for a taken course are the ones the snapshot lists for its code now, and a taken code the snapshot does not hold adds none. A course that is both marked as taken and in the plan is named (`alsoInPlan`) beside the row on retaking a passed course, with no ruling of the site's own. Pairs that NUSMods lists as another code for each other, or that one course's preclusion text names, are read across the plan and the taken list together, and shown when at least one of the two is in the plan. A course with its own exam-date row (`EXAM_DATE_FACTS` in `src/lib/facts.ts`) shows that row beside its exam in the planner and on its card; the exam check still uses the NUSMods date only. Questions with no public answer are listed as open, with where to ask.
 
 ## Calendar (`src/lib/calendar.ts`)
 
@@ -54,13 +54,15 @@ NUSMods numbers teaching weeks and gives no dates. The Monday of each teaching w
 
 A plan is course codes, pinned classes, skipped lesson types and the student's own busy blocks. It is stored in `localStorage` and can be encoded into the URL to share. A URL is untrusted input: every field is validated against a pattern and a limit, labels are cleaned of control and bidirectional-override characters, and a plan arriving in a link is adopted only when nothing is saved in the browser; otherwise the reader is asked.
 
+The courses the student marked as taken in an earlier semester are a separate list of course codes under their own `localStorage` key (`mcp-taken`, written by `encodeTaken`). Nothing that reads or writes a plan touches it: it is never put in a share link, and adopting or refusing a plan from a link leaves it as it is. It is read back with `decodeTaken`, which keeps only codes of the course-code pattern, each once, up to 30 (`MAX_TAKEN`). When another tab changes the key, the open page takes that copy (a `storage` event), so marking a course in one tab does not undo a mark made in another. The site stores nothing else about these courses: no grade, no pass, no exemption. The list does four things: it leaves those courses out of the planner's list of other courses and the ranked list on Find by topic (each page names them and can show them), it names a course that is also in the plan or that NUSMods pairs with a course in the plan, it puts a Taken badge on the course wherever it is shown, and it splits the plan counts.
+
 ## Course cards and reviews (`src/data/cards.json`, `src/lib/cards.ts`)
 
 A card is a course code and the topic tags this site chose from the course's NUSMods description; the first tag is the main topic. Nothing else is stored. The site does not read, count, date or summarise NUSMods course reviews. Each course card carries one link to the course's page on NUSMods (`nusmodsCourseUrl`), where the reviews are.
 
-## The quiz (`src/lib/quiz.ts`)
+## Find by topic (`src/lib/quiz.ts`, `src/views/Quiz.tsx`)
 
-A fixed points table over topics (from the topic tags), lecture time, a listed final exam and days kept free (from the NUSMods timetable). Each answer adds its points when a course matches, and the result lists every reason as matched, missed or no data. Missing data never scores. The maximum a course can reach is computed from the answers, and a test asserts no course exceeds it.
+The page was once called the quiz; the code keeps that name. Its address is `#/shortlist`, after the ranked list it builds, and the old `#/quiz` address opens the same page (`ALIASES` in `src/lib/route.ts`; the address bar keeps `#/quiz`). A fixed points table over topics (from the topic tags), lecture time, a listed final exam and days kept free (from the NUSMods timetable). Each answer adds its points when a course matches, and the result lists every reason as matched, missed or no data. Missing data never scores. The maximum a course can reach is computed from the answers, and a test asserts no course exceeds it. Courses marked as taken are left out of the list before it is ranked, unless the student asks to see them; no course's points change either way.
 
 ## Deployment
 

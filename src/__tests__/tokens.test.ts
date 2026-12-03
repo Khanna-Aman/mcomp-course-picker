@@ -74,4 +74,13 @@ describe('colour tokens', () => {
       }
     }
   });
+
+  it('colours placeholder text with --muted, not the browser grey that is 3.5:1 on a dark field', () => {
+    const base = readFileSync('src/styles/base.css', 'utf8');
+    expect(base).toMatch(/::placeholder \{\s*color: var\(--muted\);\s*opacity: 1;\s*\}/);
+    // Placeholders sit on --panel (text fields); --muted passes there in both themes, as tested above.
+    for (const theme of [light, toggled]) {
+      expect(contrast(theme.get('--muted') as string, theme.get('--panel') as string)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

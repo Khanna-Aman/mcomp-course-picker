@@ -55,7 +55,7 @@ describe('the footer', () => {
     const footer = screen.getByRole('contentinfo');
     expect(footer).not.toHaveTextContent('Your plan stays in this browser.');
     expect(footer).toHaveTextContent(
-      'This browser is not letting the site save your plan, so it lasts until you close or reload this page.',
+      'This browser is not letting the site save your plan or the courses you marked as taken, so they last until you close or reload this page.',
     );
   });
 });
@@ -76,6 +76,15 @@ describe('the Rules page', () => {
     );
     expect(method).toHaveTextContent('checked word for word against the saved page text instead.');
     expect(method).not.toHaveTextContent(/Every statement was written/);
+  });
+
+  it('puts the search before the list of sections, and says what the quote button does', async () => {
+    await showApp('#/rules');
+    const search = await screen.findByRole('searchbox', { name: 'Search the statements' }, { timeout: 4000 });
+    const nav = screen.getByRole('navigation', { name: 'Rule sections' });
+    expect(search.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText('Show quoted text').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Quoted text')).not.toBeInTheDocument();
   });
 
   it('keeps proper names as written in the "Show more" buttons', async () => {
@@ -148,14 +157,15 @@ describe('the About page', () => {
     await showApp('#/about');
     const privacy = screen.getByRole('region', { name: 'Privacy' });
     expect(privacy).toHaveTextContent(
-      "Your plan and the theme you pick stay in this browser's storage. Clearing the plan removes the plan; clearing the browser's site data removes both.",
+      "Your plan, the courses you mark as taken and the theme you pick stay in this browser's storage. Clearing the plan removes the plan, not the courses marked as taken; clearing the browser's site data removes all three.",
     );
     expect(privacy).toHaveTextContent(
-      'Quiz answers are kept for this tab only. They go when you close the tab or press "Clear my answers".',
+      'Your answers on Find by topic are kept for this tab only. They go when you close the tab or press "Clear my answers".',
     );
     expect(privacy).toHaveTextContent(
       'course codes, chosen classes, lesson types left out of the check, and the days, times, weeks and labels of your other commitments',
     );
+    expect(privacy).toHaveTextContent('It does not contain the courses you marked as taken.');
     expect(screen.getByRole('region', { name: 'Corrections' })).toHaveTextContent(
       'The footer of the site has a report link',
     );
@@ -163,17 +173,45 @@ describe('the About page', () => {
   });
 });
 
+describe('the Find by topic page', () => {
+  const FIND = 'Find courses by topic and timing';
+
+  it('is named for what it does in the navigation and opens at #/shortlist', async () => {
+    await showApp('#/shortlist');
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('link', { name: 'Find by topic' })).toHaveAttribute('href', '#/shortlist');
+    // Neither old name: "Quiz" reads like a test, and a lone "Shortlist" like a list already saved.
+    expect(within(nav).queryByText(/quiz|shortlist/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: FIND })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Your shortlist' })).toBeInTheDocument();
+  });
+
+  it('still opens from an old #/quiz link', async () => {
+    await showApp('#/quiz');
+    expect(screen.getByRole('heading', { level: 2, name: FIND })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('link', { name: 'Find by topic' })).toHaveAttribute('aria-current', 'page');
+    // The footer report names the page as the nav does, not by its address.
+    const report = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Report an error' });
+    expect(new URL(report.getAttribute('href') ?? '').searchParams.get('title')).toBe(
+      'Error on the Find by topic page',
+    );
+  });
+});
+
 describe('focus after a route change', () => {
   it('stays where it is on the first load', async () => {
-    await showApp('#/quiz');
+    await showApp('#/shortlist');
     expect(document.activeElement).toBe(document.body);
   });
 
   it('moves to the new page heading after a link or Back', async () => {
     await showApp('#/planner');
-    go('#/quiz');
+    go('#/shortlist');
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Preference quiz' })),
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { level: 2, name: 'Find courses by topic and timing' }),
+      ),
     );
     go('#/about');
     await waitFor(() =>
@@ -194,8 +232,8 @@ describe('focus after a route change', () => {
   it('scrolls the heading into view on a new visit, and keeps the place the browser restores on Back', async () => {
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     await showApp('#/planner');
-    go('#/quiz');
-    const quiz = screen.getByRole('heading', { level: 2, name: 'Preference quiz' });
+    go('#/shortlist');
+    const quiz = screen.getByRole('heading', { level: 2, name: 'Find courses by topic and timing' });
     await waitFor(() => expect(document.activeElement).toBe(quiz));
     expect(focus.mock.contexts.at(-1)).toBe(quiz);
     expect(focus.mock.calls.at(-1)).toEqual([{ preventScroll: false }]);
@@ -218,7 +256,9 @@ describe('focus after a route change', () => {
       await returned;
     });
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Preference quiz' })),
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { level: 2, name: 'Find courses by topic and timing' }),
+      ),
     );
     expect(focus.mock.calls.at(-1)).toEqual([{ preventScroll: true }]);
     focus.mockRestore();

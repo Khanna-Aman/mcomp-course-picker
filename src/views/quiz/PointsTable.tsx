@@ -14,8 +14,8 @@ interface Props {
 }
 
 /**
- * The whole scoring rule, as a table built from POINTS, with what the quiz
- * cannot know stated beside it. The ref lands on the heading so the link in
+ * The whole scoring rule, as a table built from POINTS, with what the
+ * page cannot know stated beside it. The ref lands on the heading so the link in
  * the introduction can move focus here.
  */
 export const PointsTable = forwardRef<HTMLHeadingElement, Props>(function PointsTable(
@@ -79,10 +79,14 @@ export const PointsTable = forwardRef<HTMLHeadingElement, Props>(function Points
           The most points possible is what a course would get by matching every question you answered. It changes with
           your answers.
         </li>
-        <li>Courses with the same points are listed in course-code order. The order within a tie means nothing.</li>
         <li>
-          The list is every course in this site&apos;s snapshot that NUSMods lists for Semester {semester}. Leaving out
-          level-4000 courses takes them off the list and gives no points.
+          Courses with the same points share a position and are listed in course-code order. The order within a tie
+          means nothing.
+        </li>
+        <li>
+          The list is every course in this site&apos;s snapshot that NUSMods lists for Semester {semester}, except the
+          courses you marked as taken, which you can ask to see. Leaving out level-4000 courses or taken courses takes
+          them off the list and changes no points.
         </li>
         <li>
           Lecture times, free days and exams come from the NUSMods timetable, fetched {dateStamp(timetableFetched)}.
@@ -96,14 +100,14 @@ export const PointsTable = forwardRef<HTMLHeadingElement, Props>(function Points
           <ExternalLink href="https://nusmods.com">NUSMods</ExternalLink>, and each course card links to its page there.
         </li>
         <li>
-          The quiz knows nothing about your background, the courses you have taken, prerequisites or the degree rules.
-          Check the <a href={buildHash('rules')}>Rules page</a> and each course card before you decide.
+          This page knows nothing about your background, your grades, prerequisites or the degree rules. Check the{' '}
+          <a href={buildHash('rules')}>Rules page</a> and each course card before you decide.
         </li>
         <li>High points mean a course matches what you ticked, and nothing more.</li>
       </ul>
 
       <p>
-        <ReportLink where="the quiz page, how the points work" />
+        <ReportLink where="the Find by topic page, how the points work" />
       </p>
     </section>
   );

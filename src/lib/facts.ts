@@ -107,6 +107,39 @@ export function hostOf(url: string): string {
   }
 }
 
+/**
+ * The words of a source link: the host and the last part of the path, so
+ * three links to one site still say which page each opens. For example
+ * "comp.nus.edu.sg/…/MComp-Gen-Track-Annex-A_Oct2026.pdf" or
+ * "comp.nus.edu.sg/contactus". A folder named for a year stays too, so two
+ * years of one file do not read the same: "api.nusmods.com/…/2027-2028/moduleList.json".
+ * Empty when the URL cannot be read.
+ */
+export function sourceLabel(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return '';
+  }
+  const host = parsed.hostname.replace(/^www\./, '');
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  if (parts.length === 0) return host;
+  const keep = /\d{4}/.test(parts[parts.length - 2] ?? '') ? 2 : 1;
+  const tail = parts
+    .slice(-keep)
+    .map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        // A badly encoded segment is shown as written.
+        return segment;
+      }
+    })
+    .join('/');
+  return parts.length === keep ? `${host}/${tail}` : `${host}/…/${tail}`;
+}
+
 const NUSMODS_HOSTS = new Set(['nusmods.com', 'api.nusmods.com']);
 
 /**

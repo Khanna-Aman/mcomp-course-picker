@@ -30,7 +30,7 @@ interface Props {
 
 /** Section G: a link that carries the plan, a print button and a reset with an inline confirmation. */
 export function ShareReset({ saves }: Props) {
-  const { plan, update } = useStore();
+  const { plan, update, taken } = useStore();
   const id = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
@@ -126,10 +126,11 @@ export function ShareReset({ saves }: Props) {
           </div>
           <p className="small muted">
             Opening the link on another device loads this plan there. Nothing is uploaded: the plan travels inside the
-            link.{' '}
+            link. The link carries your courses, the classes you pinned, lessons left out of the check and your blocks
+            with their labels, so anyone with the link can read them. It does not carry the courses you marked as taken.{' '}
             {saves
-              ? 'Otherwise it is saved only in this browser.'
-              : 'This browser is not letting the site save it, so the link is the only copy.'}
+              ? 'Apart from the link, the plan is saved only in this browser.'
+              : 'This browser is not letting the site save the plan, so the link is the only copy.'}
           </p>
         </>
       )}
@@ -154,7 +155,7 @@ export function ShareReset({ saves }: Props) {
             >
               <p id={`${id}-confirm`}>
                 Clear {parts.join(' and ')} from {saves ? 'this browser' : 'this page'}? There is no undo, unless you
-                have saved a link.
+                have saved a link.{taken.length > 0 ? ' Courses marked as taken stay marked.' : ''}
               </p>
               <div className="row">
                 <button

@@ -25,7 +25,7 @@ describe('verdictOf', () => {
   it('claims every class can be attended only when the check covered everything', () => {
     expect(verdict([thursday, friday])).toEqual({
       kind: 'fits',
-      heading: 'No clashes: every class can be attended',
+      heading: 'No class clashes: every class can be attended',
       covered: true,
     });
   });
@@ -33,15 +33,15 @@ describe('verdictOf', () => {
   it('narrows the claim when a course has no timetable', () => {
     expect(verdict([thursday, noLessons])).toEqual({
       kind: 'fits',
-      heading: 'No clashes among the classes checked',
+      heading: 'No class clashes among the classes checked',
       covered: false,
     });
   });
 
   it('narrows the claim when a code is not in the snapshot or a lesson is left out', () => {
-    expect(verdict([thursday], { unknown: 1 }).heading).toBe('No clashes among the classes checked');
+    expect(verdict([thursday], { unknown: 1 }).heading).toBe('No class clashes among the classes checked');
     expect(verdict([thursday, friday], { skipped: 1, skip: ['FT5003|Lecture'] }).heading).toBe(
-      'No clashes among the classes checked',
+      'No class clashes among the classes checked',
     );
   });
 

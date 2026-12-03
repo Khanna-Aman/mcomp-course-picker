@@ -34,9 +34,10 @@ export function verdictOf({ courseCount, unknownCount, skippedCount, result }: V
   if (Object.keys(result.assignment).length === 0) {
     return { kind: 'unchecked', heading: 'Nothing to check yet', covered };
   }
+  // "Class" in the heading: exams are checked apart, and an exam overlap shows in its own box under this one.
   return {
     kind: 'fits',
-    heading: covered ? 'No clashes: every class can be attended' : 'No clashes among the classes checked',
+    heading: covered ? 'No class clashes: every class can be attended' : 'No class clashes among the classes checked',
     covered,
   };
 }

@@ -17,7 +17,7 @@ import {
 import type { BlockCheck, BlockDraft, WeeksChoice } from './blocks';
 import { isRepeatClick } from './clicks';
 
-/** Section C: commitments outside class (a job shift, a club) that the clash check must work around. */
+/** Section C: commitments outside class (a job shift, a club, travel) that the clash check must work around. */
 export function BusyBlocks() {
   const { plan, update } = useStore();
   const id = useId();
@@ -78,11 +78,6 @@ export function BusyBlocks() {
           </p>
         )}
       </div>
-      <p className="small muted">
-        A job shift, a club, travel time: add it as a block. The clash check picks classes that avoid it where there is
-        a choice, and reports a clash where there is none.
-      </p>
-
       {plan.blocks.length > 0 && (
         <ul className="pl-list">
           {plan.blocks.map((block) => (
@@ -108,126 +103,134 @@ export function BusyBlocks() {
       {full ? (
         <p className="small pl-text-warn">This planner holds up to {MAX_BLOCKS} blocks. Remove one to add another.</p>
       ) : (
-        <form className="pl-block-form" onSubmit={submit} noValidate>
-          <div className="pl-field pl-field-wide">
-            <label className="pl-label" htmlFor={`${id}-label`}>
-              Label
-            </label>
-            <input
-              id={`${id}-label`}
-              className="pl-input"
-              type="text"
-              maxLength={MAX_LABEL}
-              autoComplete="off"
-              aria-describedby={`${id}-label-hint`}
-              aria-invalid={invalid('label')}
-              value={draft.label}
-              onChange={(event) => change({ label: event.target.value })}
-            />
-            <p id={`${id}-label-hint`} className="small muted">
-              Up to {MAX_LABEL} characters. Left empty, the block is called "Busy".
-            </p>
-          </div>
-          <div className="pl-field">
-            <label className="pl-label" htmlFor={`${id}-day`}>
-              Day
-            </label>
-            <select
-              id={`${id}-day`}
-              className="pl-select"
-              aria-invalid={invalid('day')}
-              value={draft.day}
-              onChange={(event) => change({ day: event.target.value as Day })}
-            >
-              {BLOCK_DAYS.map((day) => (
-                <option key={day} value={day}>
-                  {day}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="pl-field">
-            <label className="pl-label" htmlFor={`${id}-weeks`}>
-              Weeks
-            </label>
-            <select
-              id={`${id}-weeks`}
-              className="pl-select"
-              value={draft.weeksChoice}
-              onChange={(event) => change({ weeksChoice: event.target.value as WeeksChoice })}
-            >
-              {WEEKS_CHOICES.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {draft.weeksChoice === 'custom' && (
+        // Folded until asked for, so on a phone the clash check is not below a form most readers do not need.
+        <details className="fold pl-fold pl-block-add">
+          <summary>Add a job, club or travel block</summary>
+          <p className="small muted">
+            The clash check picks classes that avoid a block where there is a choice, and reports a clash where there is
+            none.
+          </p>
+          <form className="pl-block-form" onSubmit={submit} noValidate>
             <div className="pl-field pl-field-wide">
-              <label className="pl-label" htmlFor={`${id}-custom`}>
-                Which weeks
+              <label className="pl-label" htmlFor={`${id}-label`}>
+                Label
               </label>
               <input
-                id={`${id}-custom`}
-                className="pl-input code"
+                id={`${id}-label`}
+                className="pl-input"
                 type="text"
-                inputMode="text"
+                maxLength={MAX_LABEL}
                 autoComplete="off"
-                aria-describedby={`${id}-custom-hint`}
-                aria-invalid={invalid('weeks')}
-                value={draft.customWeeks}
-                onChange={(event) => change({ customWeeks: event.target.value })}
+                aria-describedby={`${id}-label-hint`}
+                aria-invalid={invalid('label')}
+                value={draft.label}
+                onChange={(event) => change({ label: event.target.value })}
               />
-              <p id={`${id}-custom-hint`} className="small muted">
-                Teaching weeks 1 to 13, typed like 1-6,8.
+              <p id={`${id}-label-hint`} className="small muted">
+                Up to {MAX_LABEL} characters. Left empty, the block is called "Busy".
               </p>
             </div>
-          )}
-          <div className="pl-field">
-            <label className="pl-label" htmlFor={`${id}-start`}>
-              Start
-            </label>
-            <select
-              id={`${id}-start`}
-              className="pl-select code"
-              aria-invalid={invalid('time')}
-              value={draft.startTime}
-              onChange={(event) =>
-                change({ startTime: event.target.value, endTime: endAfter(event.target.value, draft.endTime) })
-              }
-            >
-              {START_TIMES.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="pl-field">
-            <label className="pl-label" htmlFor={`${id}-end`}>
-              End
-            </label>
-            <select
-              id={`${id}-end`}
-              className="pl-select code"
-              aria-invalid={invalid('time')}
-              value={draft.endTime}
-              onChange={(event) => change({ endTime: event.target.value })}
-            >
-              {END_TIMES.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="pl-field pl-field-wide">
-            <button type="submit" className="button pl-action">
-              Add block
-            </button>
-          </div>
-        </form>
+            <div className="pl-field">
+              <label className="pl-label" htmlFor={`${id}-day`}>
+                Day
+              </label>
+              <select
+                id={`${id}-day`}
+                className="pl-select"
+                aria-invalid={invalid('day')}
+                value={draft.day}
+                onChange={(event) => change({ day: event.target.value as Day })}
+              >
+                {BLOCK_DAYS.map((day) => (
+                  <option key={day} value={day}>
+                    {day}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pl-field">
+              <label className="pl-label" htmlFor={`${id}-weeks`}>
+                Weeks
+              </label>
+              <select
+                id={`${id}-weeks`}
+                className="pl-select"
+                value={draft.weeksChoice}
+                onChange={(event) => change({ weeksChoice: event.target.value as WeeksChoice })}
+              >
+                {WEEKS_CHOICES.map((choice) => (
+                  <option key={choice.value} value={choice.value}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {draft.weeksChoice === 'custom' && (
+              <div className="pl-field pl-field-wide">
+                <label className="pl-label" htmlFor={`${id}-custom`}>
+                  Which weeks
+                </label>
+                <input
+                  id={`${id}-custom`}
+                  className="pl-input code"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  aria-describedby={`${id}-custom-hint`}
+                  aria-invalid={invalid('weeks')}
+                  value={draft.customWeeks}
+                  onChange={(event) => change({ customWeeks: event.target.value })}
+                />
+                <p id={`${id}-custom-hint`} className="small muted">
+                  Teaching weeks 1 to 13, typed like 1-6,8.
+                </p>
+              </div>
+            )}
+            <div className="pl-field">
+              <label className="pl-label" htmlFor={`${id}-start`}>
+                Start
+              </label>
+              <select
+                id={`${id}-start`}
+                className="pl-select code"
+                aria-invalid={invalid('time')}
+                value={draft.startTime}
+                onChange={(event) =>
+                  change({ startTime: event.target.value, endTime: endAfter(event.target.value, draft.endTime) })
+                }
+              >
+                {START_TIMES.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pl-field">
+              <label className="pl-label" htmlFor={`${id}-end`}>
+                End
+              </label>
+              <select
+                id={`${id}-end`}
+                className="pl-select code"
+                aria-invalid={invalid('time')}
+                value={draft.endTime}
+                onChange={(event) => change({ endTime: event.target.value })}
+              >
+                {END_TIMES.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pl-field pl-field-wide">
+              <button type="submit" className="button pl-action">
+                Add block
+              </button>
+            </div>
+          </form>
+        </details>
       )}
 
       <p className="small" role="status">

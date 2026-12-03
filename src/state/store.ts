@@ -5,9 +5,10 @@ import type { Plan } from '../lib/plan';
 import type { Catalogue, Course, Semester } from '../lib/types';
 
 /**
- * Everything the views share: the timetable snapshot, the course cards and the
- * student's working plan. The plan is kept in localStorage on this device and
- * nowhere else. A plan arriving in a link never silently replaces a saved one.
+ * Everything the views share: the timetable snapshot, the course cards, the
+ * student's working plan and the courses they marked as taken. Both are kept
+ * in localStorage on this device and nowhere else. A plan arriving in a link
+ * never silently replaces a saved one, and never touches the taken list.
  */
 export interface Store {
   catalogue: Catalogue;
@@ -30,9 +31,23 @@ export interface Store {
    */
   toggleCourse: (code: string) => boolean;
   /**
-   * True only when the last save really stored the plan in this browser.
-   * False when storage is refused or throws: the plan then lasts for this
-   * visit only, and the pages say so.
+   * Codes the student marked as taken in an earlier semester, in the order
+   * they were marked. Kept in this browser beside the plan, never in a plan
+   * link, and never changed by opening one. The site knows nothing more about
+   * them: not the grade, not whether a course counted.
+   */
+  taken: readonly string[];
+  /** The taken courses that exist in the snapshot, in the order they were marked. */
+  takenCourses: Course[];
+  /** Taken codes the snapshot does not hold. They are kept and shown as codes, with no Units. */
+  unknownTaken: string[];
+  isTaken: (code: string) => boolean;
+  /** Marks or unmarks one course. A list that holds MAX_TAKEN refuses one more: the call then changes nothing and returns false. */
+  toggleTaken: (code: string) => boolean;
+  /**
+   * True only when the last save really stored the plan and the taken list
+   * in this browser. False when storage is refused or throws: they then last
+   * for this visit only, and the pages say so.
    */
   planSaved: boolean;
   /** A plan that arrived in a link while a different plan was already saved here. */

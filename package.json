@@ -2,7 +2,7 @@
   "name": "mcomp-course-picker",
   "private": true,
   "version": "0.1.0",
-  "description": "Unofficial course picker for the NUS MComp General Track: a week-by-week timetable clash checker, degree rules with sources, course cards and a preference quiz with a visible scoring rule.",
+  "description": "Unofficial course picker for the NUS MComp General Track: a week-by-week timetable clash checker, degree rules with sources, course cards and a shortlist of courses by topic and timing with a visible scoring rule.",
   "type": "module",
   "scripts": {
     "dev": "vite",

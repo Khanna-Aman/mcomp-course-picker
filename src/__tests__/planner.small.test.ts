@@ -2,10 +2,10 @@ import { HOLIDAYS } from '../lib/calendar';
 import type { Fit } from '../lib/fit';
 import { EMPTY_DRAFT, draftWeeks, droppedWeeks, tidyWeeks, validateBlock } from '../views/planner/blocks';
 import { isRepeatClick } from '../views/planner/clicks';
-import { countKind, fitNotes } from '../views/planner/fitRows';
+import { countKind, fitNotes, otherCourses } from '../views/planner/fitRows';
 import type { FitRow } from '../views/planner/fitRows';
 import { saveText, storageWorks } from '../state/storage';
-import { forget, recall, rememberFit, rememberWeek } from '../views/planner/viewMemory';
+import { forget, recall, rememberFit, rememberRankTaken, rememberWeek } from '../views/planner/viewMemory';
 import { holidayTag } from '../views/planner/weekLayout';
 import { course } from './fixtures';
 
@@ -202,18 +202,47 @@ describe('saveText', () => {
   });
 });
 
+describe('otherCourses', () => {
+  it('names the courses marked as taken that it leaves out, so the page can say which', () => {
+    const offered = ['IT5001', 'IT5003', 'IT5004', 'CS5242'].map((code) => course(code, []));
+    const taken = new Set(['IT5001', 'IT5003', 'IT5004']);
+    const isTaken = (code: string) => taken.has(code);
+    // IT5003 is in the plan, so it is not one of the other courses at all.
+    const out = otherCourses(offered, new Set(['IT5003']), isTaken, false);
+    expect(out.courses.map((c) => c.code)).toEqual(['CS5242']);
+    expect(out.takenOut).toEqual(['IT5001', 'IT5004']);
+    expect(out.takenHere).toBe(2);
+    const shown = otherCourses(offered, new Set(['IT5003']), isTaken, true);
+    expect(shown.courses.map((c) => c.code)).toEqual(['IT5001', 'IT5004', 'CS5242']);
+    expect(shown.takenOut).toEqual([]);
+    expect(shown.takenHere).toBe(2);
+  });
+});
+
 describe('viewMemory', () => {
   beforeEach(() => forget());
 
   it('starts with no week and no filters', () => {
-    expect(recall()).toEqual({ week: null, fit: { query: '', group: 'all', level: 'all', onlyFit: null } });
+    expect(recall()).toEqual({
+      week: null,
+      fit: { query: '', group: 'all', level: 'all', onlyFit: null, showTaken: false },
+      rankTaken: false,
+    });
   });
 
   it('keeps the week and each filter that was touched, and nothing else', () => {
     rememberWeek(9);
     rememberFit({ query: 'learning' });
     rememberFit({ onlyFit: false });
-    expect(recall()).toEqual({ week: 9, fit: { query: 'learning', group: 'all', level: 'all', onlyFit: false } });
+    rememberFit({ showTaken: true });
+    expect(recall()).toEqual({
+      week: 9,
+      fit: { query: 'learning', group: 'all', level: 'all', onlyFit: false, showTaken: true },
+      rankTaken: false,
+    });
+    rememberRankTaken(true);
+    expect(recall().rankTaken).toBe(true);
+    expect(recall().fit.showTaken).toBe(true);
   });
 
   it('forgets everything on request', () => {

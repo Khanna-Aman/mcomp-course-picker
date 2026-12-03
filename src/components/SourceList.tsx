@@ -1,10 +1,11 @@
-import { hostOf } from '../lib/facts';
+import { sourceLabel } from '../lib/facts';
 import type { Source } from '../lib/facts';
 import { ExternalLink } from './ExternalLink';
 
 /**
- * The public pages behind one statement: a link and where to look on the page,
- * with the quoted text one click away. Quotes are verbatim source text.
+ * The public pages behind one statement: a link named by its site and page,
+ * where to look on the page, and the quoted text one click away. Quotes are
+ * verbatim source text.
  */
 export function SourceList({ sources, label = 'Sources' }: { sources: readonly Source[]; label?: string }) {
   if (sources.length === 0) return null;
@@ -14,11 +15,11 @@ export function SourceList({ sources, label = 'Sources' }: { sources: readonly S
       <ol className="sources-list">
         {sources.map((s, i) => (
           <li key={`${s.url}-${i}`}>
-            <ExternalLink href={s.url}>{hostOf(s.url) || 'source'}</ExternalLink>
+            <ExternalLink href={s.url}>{sourceLabel(s.url) || 'source'}</ExternalLink>
             {s.locator ? <span className="muted">, {s.locator}</span> : null}
             {s.quote ? (
-              <details className="sources-quote">
-                <summary>Quoted text</summary>
+              <details className="fold sources-quote">
+                <summary>Show quoted text</summary>
                 <blockquote cite={s.url}>{s.quote}</blockquote>
               </details>
             ) : null}

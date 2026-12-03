@@ -4,6 +4,7 @@ import { ExternalLink } from '../../components/ExternalLink';
 import { GroupBadge } from '../../components/GroupBadge';
 import { ReportLink } from '../../components/ReportLink';
 import { Sourced } from '../../components/Sourced';
+import { TakenBadge } from '../../components/TakenBadge';
 import { nusmodsCourseUrl, TOPICS } from '../../lib/cards';
 import type { ExamClash } from '../../lib/clash';
 import { examFactIds } from '../../lib/facts';
@@ -21,12 +22,15 @@ interface Props {
   /** The course's fit against the plan. Undefined when the plan is empty. */
   fit: Fit | undefined;
   inPlan: boolean;
+  /** True when the student marked the course as taken in an earlier semester. */
+  taken: boolean;
   /** True when the plan already holds as many courses as it can keep. */
   planFull: boolean;
   known: (code: string) => boolean;
   /** The other codes NUSMods lists for a course's class, so an overlap between two codes of one class says so. */
   aliasesOf: (code: string) => readonly string[];
   onToggle: (code: string) => void;
+  onToggleTaken: (code: string) => void;
   /** The card opened by a link to one course: details start open and the heading can take focus. */
   featured?: boolean;
 }
@@ -122,7 +126,7 @@ function fitText(fit: Fit): string | null {
 }
 
 const CardBody = forwardRef<HTMLHeadingElement, Props>(function CourseCard(
-  { row, semester, fit, inPlan, planFull, known, aliasesOf, onToggle, featured = false },
+  { row, semester, fit, inPlan, taken, planFull, known, aliasesOf, onToggle, onToggleTaken, featured = false },
   headingRef,
 ) {
   const { course, offering, topics } = row;
@@ -158,6 +162,7 @@ const CardBody = forwardRef<HTMLHeadingElement, Props>(function CourseCard(
           </h3>
           <div className="co-labels">
             <GroupBadge course={course} />
+            {taken ? <TakenBadge /> : null}
             {topics.map((t) => (
               <span key={t} className="tag co-topic">
                 {TOPICS[t]}
@@ -243,6 +248,10 @@ const CardBody = forwardRef<HTMLHeadingElement, Props>(function CourseCard(
               <span className="visually-hidden"> {code}</span>
             </button>
           ) : null}
+          <button type="button" className="button co-taken" onClick={() => onToggleTaken(code)}>
+            {taken ? 'Unmark as taken' : 'Mark as taken'}
+            <span className="visually-hidden"> {code}</span>
+          </button>
           <button
             type="button"
             className="button co-more"

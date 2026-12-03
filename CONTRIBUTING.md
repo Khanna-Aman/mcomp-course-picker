@@ -20,14 +20,14 @@ The same checks run in GitHub Actions (`.github/workflows/ci.yml`) on every pull
 ```bash
 npm run typecheck   # strict tsc --noEmit
 npm run lint        # ESLint, zero warnings
-npm run test        # Vitest: engine, parsers, quiz scoring, page tests
+npm run test        # Vitest: engine, parsers, Find by topic scoring, page tests
 npm run build       # production Vite bundle
 npm run format      # Prettier check
 ```
 
 ## Conventions
 
-- **Pure logic in `src/lib/`.** The clash engine, the NUSMods validator, the plan-link parser, the calendar and the quiz scoring are plain functions with unit tests. A change to `src/lib/clash.ts` must keep `src/__tests__/clash.property.test.ts` passing: it compares the search with a brute-force enumeration on 3,000 random timetables.
+- **Pure logic in `src/lib/`.** The clash engine, the NUSMods validator, the plan-link parser, the calendar and the Find by topic scoring (`src/lib/quiz.ts`) are plain functions with unit tests. A change to `src/lib/clash.ts` must keep `src/__tests__/clash.property.test.ts` passing: it compares the search with a brute-force enumeration on 3,000 random timetables.
 - **Facts carry their source.** A statement about the degree goes in `src/data/facts.json` with the public URL and a verbatim quote. Rows have no date of their own: the file's one `readOn` date is shown on every row, so a row added on a later date needs every row re-read or a per-row date. Nothing goes on the Rules page from memory. Pages never state a rule in their own words; they show the fact.
 - **Attribute data.** Timetable statements say "NUSMods lists". The absence of an exam date is "No exam listed on NUSMods", not "no exam".
 - **No reviews.** The site does not read, count, date, quote or summarise NUSMods course reviews, by hand or by script. Each course card links to the course's page on NUSMods, where the reviews are.

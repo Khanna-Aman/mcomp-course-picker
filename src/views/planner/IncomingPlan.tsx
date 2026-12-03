@@ -91,7 +91,9 @@ export function IncomingPlan({ onChosen }: Props) {
           Keep mine
         </button>
       </div>
-      <p className="small">Using the plan from the link replaces the one in this browser.</p>
+      <p className="small">
+        Using the plan from the link replaces the one in this browser. Courses you marked as taken stay as they are.
+      </p>
     </section>
   );
 }

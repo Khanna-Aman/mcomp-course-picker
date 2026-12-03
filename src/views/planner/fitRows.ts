@@ -3,7 +3,7 @@ import type { Fit, FitKind } from '../../lib/fit';
 import type { Course, CourseGroup, Semester } from '../../lib/types';
 
 /**
- * Searching the courses and filtering the "what still fits" list. The fit of
+ * Searching the courses and filtering the list of other courses. The fit of
  * each course comes from fitOf in src/lib/fit.ts; nothing here decides whether
  * a course clashes.
  */
@@ -38,6 +38,26 @@ function byGroupThenCode(a: Course, b: Course): number {
 /** Every course NUSMods lists for the semester, by degree bucket and then by code. */
 export function offeredCourses(courses: Iterable<Course>, semester: Semester): Course[] {
   return [...courses].filter((c) => offeringFor(c, semester) !== undefined).sort(byGroupThenCode);
+}
+
+/**
+ * The courses the list of other courses checks: every offered course that is
+ * not in the plan. Courses marked as taken are left out unless `showTaken`;
+ * `takenOut` names the ones that leaves out, so the page can say which.
+ */
+export function otherCourses(
+  offered: readonly Course[],
+  inPlan: ReadonlySet<string>,
+  isTaken: (code: string) => boolean,
+  showTaken: boolean,
+): { courses: Course[]; takenOut: string[]; takenHere: number } {
+  const others = offered.filter((c) => !inPlan.has(c.code));
+  const takenCodes = others.filter((c) => isTaken(c.code)).map((c) => c.code);
+  return {
+    courses: showTaken ? others : others.filter((c) => !isTaken(c.code)),
+    takenOut: showTaken ? [] : takenCodes,
+    takenHere: takenCodes.length,
+  };
 }
 
 /**

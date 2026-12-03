@@ -8,6 +8,7 @@ import type { Catalogue, Course } from '../lib/types';
 import { refuseStorage } from '../setupTests';
 import { StoreProvider } from '../state/StoreProvider';
 import { Quiz } from '../views/Quiz';
+import { forget } from '../views/planner/viewMemory';
 import { course, lesson } from './fixtures';
 
 /**
@@ -42,7 +43,7 @@ function catalogue(courses: Course[]): Catalogue {
 
 function show(courses: Course[] = [noCard, cs5228, cs4248, cs5242, sem1Only]) {
   const view = render(
-    <StoreProvider catalogue={catalogue(courses)} route={{ view: 'quiz', param: null, query: '' }}>
+    <StoreProvider catalogue={catalogue(courses)} route={{ view: 'shortlist', param: null, query: '' }}>
       <Quiz />
     </StoreProvider>,
   );
@@ -61,7 +62,10 @@ function row(code: string): HTMLElement {
   return item;
 }
 
-// Each test starts with empty local and session storage (src/setupTests.ts).
+// Each test starts with empty local and session storage (src/setupTests.ts), and with no remembered "Show them".
+beforeEach(() => {
+  forget();
+});
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -76,7 +80,12 @@ describe('Quiz page', () => {
 
   it('shows a prompt and no list before any answer', () => {
     show();
-    expect(screen.getByText(/Answer at least one question and your list appears here/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Find courses by topic and timing' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Answer up to four questions and get a ranked shortlist, with the reason for every point\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Answer at least one question and your shortlist appears here/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show my shortlist' })).toBeInTheDocument();
     expect(screen.queryByText(/best match first/)).not.toBeInTheDocument();
     expect(rowCodes()).toEqual([]);
   });
@@ -93,11 +102,13 @@ describe('Quiz page', () => {
     expect(top.getByText('Matched')).toBeInTheDocument();
 
     const summary = screen.getByText(/best match first/);
+    // The count is of this site's snapshot, not of every course NUSMods lists for the semester.
     expect(summary).toHaveTextContent(
-      `4 courses that NUSMods lists for Semester 2, best match first. Most points possible with your answers: ${POINTS.mainTopic}.`,
+      `4 Semester 2 courses in this site's snapshot of NUSMods, best match first. Most points possible with your answers: ${POINTS.mainTopic}.`,
     );
+    expect(summary).not.toHaveTextContent(/that NUSMods lists for Semester/);
     expect(summary.closest('[aria-live="polite"]')).not.toBeNull();
-    expect(screen.getByText(/ties are listed in course-code order/)).toBeInTheDocument();
+    expect(screen.getByText(/they share a position and are listed in course-code order/)).toBeInTheDocument();
   });
 
   it('lists what a course missed and what the site has no data for', async () => {
@@ -289,7 +300,7 @@ describe('Quiz page', () => {
 
     await user.click(screen.getByRole('checkbox', { name: TOPICS[MAIN_OF_CS5242] }));
     await user.click(screen.getByRole('radio', { name: 'Evening' }));
-    await user.click(screen.getByRole('radio', { name: 'Prefer none listed' }));
+    await user.click(screen.getByRole('radio', { name: 'Prefer no final exam listed' }));
     await user.click(screen.getByRole('checkbox', { name: 'Monday' }));
     await user.click(within(row('CS5242')).getByRole('button', { name: /Add to plan/ }));
 
@@ -309,7 +320,9 @@ describe('Quiz page, faults found in review', () => {
     await user.click(screen.getByRole('radio', { name: 'Evening' }));
     await user.click(screen.getByRole('checkbox', { name: 'Leave out level-4000 courses' }));
     const summary = screen.getByText(/best match first/);
-    expect(summary).toHaveTextContent('3 of the 4 courses that NUSMods lists for Semester 2, best match first.');
+    expect(summary).toHaveTextContent(
+      "3 of the 4 Semester 2 courses in this site's snapshot of NUSMods, best match first.",
+    );
     expect(summary).toHaveTextContent('1 level-4000 course is left out.');
     expect(summary).not.toHaveTextContent(/^3 courses offered/);
   });
@@ -324,7 +337,7 @@ describe('Quiz page, faults found in review', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Evening' }));
     expect(screen.getByText(/did not let the site keep your answers/)).toHaveTextContent(
-      'They last until you reload or leave the quiz page.',
+      'They last until you reload or leave this page.',
     );
     expect(rowCodes().length).toBeGreaterThan(0);
 
@@ -403,9 +416,7 @@ describe('Quiz page, faults found in review', () => {
   it('says how a free day is judged, as the scoring does it, and states no degree rule beside the filter', () => {
     show();
     expect(
-      screen.getByText(
-        /A course scores only if one class of every lesson type can be picked so that none of them meets on any day you tick/,
-      ),
+      screen.getByText(/A course scores if its classes can be picked so none falls on a day you tick\./),
     ).toBeInTheDocument();
     expect(screen.queryByText(/A day counts as free only if/)).not.toBeInTheDocument();
     const filter = screen.getByRole('group', { name: 'Filter' });
@@ -491,6 +502,106 @@ describe('Quiz page, faults found in review', () => {
     expect(within(row('QQ5003')).getByText(/every week was assumed: this may overstate a clash/)).toBeInTheDocument();
     expect(within(row('CS5228')).queryByText(/every week was assumed/)).not.toBeInTheDocument();
     expect(screen.queryByText(/A lesson in your plan has no week list on NUSMods/)).not.toBeInTheDocument();
+  });
+
+  it('leaves courses marked as taken out of the ranking, names them, and shows them on request', async () => {
+    // QQ5002 is marked too but has no Semester 2 class, so it is not one of the courses left out.
+    window.localStorage.setItem('mcp-taken', 'CS5242,QQ5002');
+    const { user } = show();
+    await user.click(screen.getByRole('checkbox', { name: TOPICS[MAIN_OF_CS5242] }));
+    expect(rowCodes()).not.toContain('CS5242');
+    expect(screen.getByText(/^Left out because you marked it as taken: CS5242\./)).toBeInTheDocument();
+    expect(screen.getByText(/best match first/)).toHaveTextContent(
+      "3 of the 4 Semester 2 courses in this site's snapshot of NUSMods, best match first.",
+    );
+    const pointsOf = (code: string) => row(code).querySelector('.qz-points-n')?.textContent;
+    const before = pointsOf('CS5228');
+
+    await user.click(screen.getByRole('button', { name: 'Show them' }));
+    expect(rowCodes()[0]).toBe('CS5242');
+    expect(row('CS5242')).toHaveTextContent('Marked as Taken');
+    expect(
+      screen.getByText(/^Courses you marked as taken are ranked too, each with a Taken badge\./),
+    ).toBeInTheDocument();
+    // Leaving a course out takes it off the list; it changes no other course's points.
+    expect(pointsOf('CS5228')).toBe(before);
+
+    await user.click(screen.getByRole('button', { name: 'Leave them out' }));
+    expect(rowCodes()).not.toContain('CS5242');
+    expect(window.localStorage.getItem('mcp-taken')).toBe('CS5242,QQ5002');
+  });
+
+  it('says the level-4000 filter can still leave a taken course out after "Show them"', async () => {
+    window.localStorage.setItem('mcp-taken', 'CS4248,CS5242');
+    const { user } = show();
+    await user.click(screen.getByRole('radio', { name: 'Evening' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Leave out level-4000 courses' }));
+    await user.click(screen.getByRole('button', { name: 'Show them' }));
+    expect(rowCodes()).toContain('CS5242');
+    expect(rowCodes()).not.toContain('CS4248');
+    expect(
+      screen.getByText(
+        /^Courses you marked as taken are ranked too, each with a Taken badge, unless the level-4000 filter leaves them out\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('remembers "Show them" after a visit to another page, as the Planner does', async () => {
+    window.localStorage.setItem('mcp-taken', 'CS5242');
+    const first = show();
+    await first.user.click(screen.getByRole('radio', { name: 'Evening' }));
+    await first.user.click(screen.getByRole('button', { name: 'Show them' }));
+    first.unmount();
+
+    show();
+    expect(rowCodes()).toContain('CS5242');
+    expect(screen.getByRole('button', { name: 'Leave them out' })).toBeInTheDocument();
+  });
+
+  it('gives courses with the same points the same position', async () => {
+    const { user } = show();
+    await user.click(screen.getByRole('radio', { name: 'Evening' }));
+    const positions = screen
+      .getAllByRole('heading', { level: 4 })
+      .map((h) => [(h.textContent ?? '').split(' ')[0], h.closest('li')?.querySelector('.qz-pos')?.textContent]);
+    const pointsOf = (code: string) => Number(row(code).querySelector('.qz-points-n')?.textContent);
+    // Every pair of rows: the same points give the same position, more points a smaller one.
+    for (const [a, pa] of positions) {
+      for (const [b, pb] of positions) {
+        if (!a || !b || a === b) continue;
+        const [na, nb] = [pointsOf(a), pointsOf(b)];
+        if (na === nb) expect(pa).toBe(pb);
+      }
+    }
+    const tiedRows = positions.filter(([, p]) => /tied/.test(p ?? ''));
+    expect(tiedRows.length).toBeGreaterThan(1);
+    expect(positions[0]?.[1]).toMatch(/^Position 1/);
+  });
+
+  it('says nothing about taken courses when none is marked', async () => {
+    const { user } = show();
+    await user.click(screen.getByRole('radio', { name: 'Evening' }));
+    expect(screen.queryByText(/marked as taken\./)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show them' })).not.toBeInTheDocument();
+  });
+
+  it('shows the topic tags on each row, main topic first', async () => {
+    const { user } = show();
+    await user.click(screen.getByRole('radio', { name: 'Evening' }));
+    const tags = row('CS5242').querySelectorAll('.qz-topic');
+    expect(tags[0]).toHaveTextContent(`Main topic: ${TOPICS[MAIN_OF_CS5242]}`);
+    expect(tags).toHaveLength(topicsOf('CS5242').filter((t) => t in TOPICS).length);
+    expect(row('QQ5001').querySelectorAll('.qz-topic')).toHaveLength(0);
+  });
+
+  it('names the final-exam answer and says where taken courses are marked', () => {
+    show();
+    expect(screen.getByRole('radio', { name: 'Prefer no final exam listed' })).toBeInTheDocument();
+    const filter = screen.getByRole('group', { name: 'Filter' });
+    expect(filter).toHaveTextContent(
+      'Courses you mark as taken in the Planner are left out too, unless you ask to see them.',
+    );
+    expect(within(filter).getByRole('link', { name: 'Planner' })).toHaveAttribute('href', '#/planner');
   });
 
   it('says it once above the list when the plan itself rests on assumed weeks', async () => {

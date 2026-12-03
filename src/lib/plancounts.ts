@@ -81,3 +81,25 @@ export function planCounts(courses: readonly Course[]): PlanCounts {
     preclusionMentions,
   };
 }
+
+/**
+ * The same counts for the courses marked as taken, for the plan, and for both
+ * together. A course in both is added once to the together count. Units for a
+ * taken course are the ones the snapshot lists for its code now; a taken code
+ * the snapshot does not hold is in none of these counts.
+ */
+export interface TakenSplit {
+  taken: PlanCounts;
+  plan: PlanCounts;
+  together: PlanCounts;
+}
+
+export function takenSplit(taken: readonly Course[], plan: readonly Course[]): TakenSplit {
+  return { taken: planCounts(taken), plan: planCounts(plan), together: planCounts([...taken, ...plan]) };
+}
+
+/** The plan's codes that are also marked as taken, in plan order. */
+export function alsoInPlan(taken: readonly string[], planCodes: readonly string[]): string[] {
+  const marked = new Set(taken);
+  return planCodes.filter((code) => marked.has(code));
+}

@@ -88,7 +88,7 @@ function renderPlanner(saved = '', query = '') {
 
 const status = () => screen.getByRole('region', { name: 'Clash check' });
 const yourCourses = () => screen.getByRole('region', { name: 'Your courses' });
-const whatFits = () => screen.getByRole('region', { name: 'What still fits' });
+const whatFits = () => screen.getByRole('region', { name: 'Other courses with no clash' });
 const share = () => screen.getByRole('region', { name: 'Share, print or reset' });
 const searchBox = () => screen.getByRole('combobox', { name: 'Add a course' });
 
@@ -230,7 +230,7 @@ describe('sentences that say only what the data says', () => {
     renderPlanner('c=FT5001,FT5002');
     expect(within(status()).getByText('1 clash')).toBeInTheDocument();
     expect(within(whatFits()).getByText(/^\d+ of \d+ courses add no new clash\.$/)).toBeInTheDocument();
-    expect(within(whatFits()).queryByText(/courses fit\./)).not.toBeInTheDocument();
+    expect(within(whatFits()).queryByText(/courses have no clash\./)).not.toBeInTheDocument();
   });
 
   it('says the list covers the site snapshot, not every course on NUSMods', () => {
@@ -259,15 +259,19 @@ describe('sentences that say only what the data says', () => {
     const user = userEvent.setup();
     renderPlanner('c=FT5008');
     expect(
-      within(whatFits()).getByText(/1 more course has classes that fit but an exam that overlaps one in your plan/),
+      within(whatFits()).getByText(
+        /1 more course has classes with no clash but an exam that overlaps one in your plan/,
+      ),
     ).toBeInTheDocument();
     expect(within(whatFits()).queryByText('Exam Twin B')).not.toBeInTheDocument();
     expect(within(whatFits()).getByText(/untick the box to see it/)).toBeInTheDocument();
-    await user.click(within(whatFits()).getByRole('checkbox', { name: 'Only show courses that fit' }));
+    await user.click(within(whatFits()).getByRole('checkbox', { name: 'Only courses with no clash' }));
     expect(within(whatFits()).getByText(/Classes fit, but the exam overlaps FT5008/)).toBeInTheDocument();
     // The box is already unticked and the row is on screen: no instruction to untick it.
     expect(
-      within(whatFits()).getByText(/1 more course has classes that fit but an exam that overlaps one in your plan\./),
+      within(whatFits()).getByText(
+        /1 more course has classes with no clash but an exam that overlaps one in your plan\./,
+      ),
     ).toBeInTheDocument();
     expect(within(whatFits()).queryByText(/untick the box/)).not.toBeInTheDocument();
   });
@@ -404,10 +408,15 @@ describe('a browser that will not save the plan', () => {
         <Planner />
       </StoreProvider>,
     );
-    expect(screen.getByText(/This browser is not letting the site save your plan/)).toBeInTheDocument();
+    const warning = screen.getByText(/This browser is not letting the site save your plan/);
+    // The link keeps the plan but not the courses marked as taken, and the warning says both.
+    expect(warning).toHaveTextContent(
+      'This browser is not letting the site save your plan or the courses you marked as taken. They last until you close or reload this page.',
+    );
+    expect(warning).toHaveTextContent('The link does not carry the courses marked as taken.');
 
     await user.type(searchBox(), 'FT5001{Enter}');
-    expect(within(status()).getByText('No clashes: every class can be attended')).toBeInTheDocument();
+    expect(within(status()).getByText('No class clashes: every class can be attended')).toBeInTheDocument();
     expect(within(share()).getByText(/so the link is the only copy/)).toBeInTheDocument();
     expect(within(share()).queryByText(/saved only in this browser/)).not.toBeInTheDocument();
     await user.click(within(share()).getByRole('button', { name: 'Clear my plan' }));
@@ -417,7 +426,9 @@ describe('a browser that will not save the plan', () => {
   it('says nothing of the kind when storage works', () => {
     renderPlanner('c=FT5001');
     expect(screen.queryByText(/not letting the site save/)).not.toBeInTheDocument();
-    expect(within(share()).getByText(/Otherwise it is saved only in this browser/)).toBeInTheDocument();
+    expect(
+      within(share()).getByText(/Apart from the link, the plan is saved only in this browser/),
+    ).toBeInTheDocument();
     expect(window.localStorage.getItem('mcp-probe')).toBeNull();
   });
 });
@@ -429,14 +440,14 @@ describe('what the reader was looking at survives a visit to another page', () =
     await user.click(
       within(screen.getByRole('region', { name: 'Week view' })).getByRole('button', { name: 'Week 9 clash' }),
     );
-    await user.click(within(whatFits()).getByRole('checkbox', { name: 'Only show courses that fit' }));
+    await user.click(within(whatFits()).getByRole('checkbox', { name: 'Only courses with no clash' }));
     await user.type(within(whatFits()).getByLabelText('Search this list'), 'twin');
     await user.selectOptions(within(whatFits()).getByLabelText('Level'), 'Level 4000');
     first.unmount();
 
     renderPlanner();
     expect(screen.getByText('Week 9, from Mon 15 Mar 2027')).toBeInTheDocument();
-    expect(within(whatFits()).getByRole('checkbox', { name: 'Only show courses that fit' })).not.toBeChecked();
+    expect(within(whatFits()).getByRole('checkbox', { name: 'Only courses with no clash' })).not.toBeChecked();
     expect(within(whatFits()).getByLabelText('Search this list')).toHaveValue('twin');
     expect(within(whatFits()).getByLabelText('Level')).toHaveValue('4000');
     expect(within(whatFits()).getAllByRole('button', { name: /^Add / })).toHaveLength(1);
@@ -445,7 +456,7 @@ describe('what the reader was looking at survives a visit to another page', () =
   it('starts from the defaults when nothing was touched', () => {
     renderPlanner('c=FT5001');
     expect(screen.getByText('Week 1, from Mon 11 Jan 2027')).toBeInTheDocument();
-    expect(within(whatFits()).getByRole('checkbox', { name: 'Only show courses that fit' })).toBeChecked();
+    expect(within(whatFits()).getByRole('checkbox', { name: 'Only courses with no clash' })).toBeChecked();
     expect(within(whatFits()).getByLabelText('Search this list')).toHaveValue('');
   });
 });
