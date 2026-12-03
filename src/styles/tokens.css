@@ -1,0 +1,118 @@
+/*
+ * Design tokens. The look is a printed course bulletin that a student has
+ * marked up: paper and ink, a highlighter for what is picked, a red pen for
+ * clashes, numbered footnotes for sources. Dark mode is a chalkboard.
+ * Every colour in the app comes from here; components never hard-code one.
+ */
+:root {
+  color-scheme: light;
+  --paper: #faf8f3;
+  --panel: #ffffff;
+  --ink: #1c2330;
+  --muted: #566070;
+  --line: #d8d3c6;
+  --line-strong: #b9b3a3;
+  /* The edge of a text field or select: 3.51:1 on --paper, 3.72:1 on --panel (WCAG 1.4.11 asks 3:1). */
+  --field-line: #8a8475;
+  --accent: #1f3a8a;
+  --accent-soft: #e6ebf8;
+  --mark: #ffe066;
+  --mark-ink: #3d3200;
+  --clash: #b42318;
+  --clash-soft: #fce9e6;
+  --ok: #17633f;
+  --ok-soft: #e3f2ea;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d6;
+  --essential: #1f3a8a;
+  --essential-soft: #e6ebf8;
+  --readiness: #8a5a00;
+  --readiness-soft: #fbf0d6;
+  --elective: #5b3a8c;
+  --elective-soft: #eee8f7;
+  --busy: #566070;
+  --busy-soft: #ecebe6;
+  --focus: #1f3a8a;
+
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --radius: 6px;
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  --gap-6: 36px;
+  --measure: 68ch;
+}
+
+/*
+ * The chalkboard applies on screen only. Printing from the dark theme keeps
+ * the light values above, so the page never prints pale text on white paper.
+ */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --paper: #141a18;
+    --panel: #1b2320;
+    --ink: #ebe8df;
+    --muted: #a5aca3;
+    --line: #2f3a35;
+    --line-strong: #46534d;
+    /* 3.91:1 on --paper, 3.56:1 on --panel. */
+    --field-line: #6b7a72;
+    --accent: #a9bfff;
+    --accent-soft: #232c45;
+    --mark: #f2d24b;
+    --mark-ink: #221c00;
+    --clash: #ff9484;
+    --clash-soft: #3d1f1b;
+    --ok: #86d6ab;
+    --ok-soft: #1a3328;
+    --warn: #ecc267;
+    --warn-soft: #3a2f17;
+    --essential: #a9bfff;
+    --essential-soft: #232c45;
+    --readiness: #ecc267;
+    --readiness-soft: #3a2f17;
+    --elective: #cdb4f2;
+    --elective-soft: #2e2540;
+    --busy: #a5aca3;
+    --busy-soft: #262e2b;
+    --focus: #a9bfff;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #141a18;
+    --panel: #1b2320;
+    --ink: #ebe8df;
+    --muted: #a5aca3;
+    --line: #2f3a35;
+    --line-strong: #46534d;
+    --field-line: #6b7a72;
+    --accent: #a9bfff;
+    --accent-soft: #232c45;
+    --mark: #f2d24b;
+    --mark-ink: #221c00;
+    --clash: #ff9484;
+    --clash-soft: #3d1f1b;
+    --ok: #86d6ab;
+    --ok-soft: #1a3328;
+    --warn: #ecc267;
+    --warn-soft: #3a2f17;
+    --essential: #a9bfff;
+    --essential-soft: #232c45;
+    --readiness: #ecc267;
+    --readiness-soft: #3a2f17;
+    --elective: #cdb4f2;
+    --elective-soft: #2e2540;
+    --busy: #a5aca3;
+    --busy-soft: #262e2b;
+    --focus: #a9bfff;
+  }
+}

@@ -1,0 +1,739 @@
+/*
+ * Course catalogue. A ruled bulletin listing: each course is a row between
+ * thin lines, a yellow margin stripe marks what is in the plan, red ink marks
+ * a clash. Every colour comes from tokens.css.
+ */
+
+.co-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+
+.co-head h2:focus-visible,
+.co-title:focus-visible {
+  outline-offset: 4px;
+}
+
+.co-browse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  min-width: 0;
+}
+
+.co-browse-head {
+  font-size: 1.25rem;
+  padding-top: var(--gap-3);
+  border-top: 1px solid var(--line);
+}
+
+.co-lead {
+  font-weight: 600;
+}
+
+.co-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.co-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+
+/* Plan strip ---------------------------------------------------------- */
+
+.co-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+}
+
+.co-plan p {
+  max-width: none;
+}
+
+/* The plan as a row of course codes. Each code is a link tall enough to tap. */
+.co-plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--gap-2);
+  min-width: 0;
+}
+
+/* The list adds no box of its own, so the codes wrap in the same row as the label and the link. */
+.co-plan-codes {
+  display: contents;
+  list-style: none;
+}
+
+.co-plan-codes li {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.co-plan-codes a,
+.co-plan-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.co-plan-codes a {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.co-plan-codes a:hover .marked {
+  text-decoration: underline;
+}
+
+.co-plan-notes {
+  margin: var(--gap-1) 0 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.co-plan-notes li + li {
+  margin-top: var(--gap-1);
+}
+
+/* Filter bar ---------------------------------------------------------- */
+
+.co-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+
+/* The search box, with the button that opens the other filters beside it. */
+.co-filter-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap-3);
+  align-items: end;
+}
+
+.co-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.co-field input,
+.co-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.co-field input:hover,
+.co-field select:hover {
+  border-color: var(--ink);
+}
+
+/* Two classes, written when base.css loaded after this file and its .button won on min-height. Kept. */
+.button.co-filter-toggle {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.co-filter-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  padding-top: var(--gap-4);
+  border-top: 1px solid var(--line);
+}
+
+.co-filter-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+
+.co-checks,
+.co-topics {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.co-checks legend,
+.co-topics legend {
+  padding: 0;
+  margin-bottom: var(--gap-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.co-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-2) var(--gap-5);
+}
+
+.co-check {
+  min-width: 0;
+}
+
+.co-check label {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 36px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.co-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--ink);
+}
+
+.co-check input:disabled + span {
+  color: var(--muted);
+}
+
+.co-check label:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.co-check p {
+  padding-left: calc(18px + var(--gap-2));
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.co-topics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+
+.co-topic-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.co-topic-button {
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.co-topic-button:hover {
+  border-color: var(--ink);
+}
+
+.co-topic-button[aria-pressed='true'] {
+  background: var(--mark);
+  border-color: var(--mark-ink);
+  color: var(--mark-ink);
+  font-weight: 600;
+}
+
+.co-topics p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Result line --------------------------------------------------------- */
+
+.co-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2) var(--gap-4);
+  min-width: 0;
+  min-height: 36px;
+}
+
+.co-result p {
+  max-width: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-empty {
+  padding: var(--gap-5) 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The list ------------------------------------------------------------ */
+
+.co-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.co-list > li {
+  border-bottom: 1px solid var(--line);
+}
+
+.co-card {
+  padding: var(--gap-4) 0 var(--gap-4) var(--gap-3);
+  border-left: 4px solid transparent;
+  min-width: 0;
+}
+
+.co-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'identity'
+    'facts'
+    'actions';
+  gap: var(--gap-3);
+  min-width: 0;
+}
+
+.co-card.co-in-plan {
+  border-left-color: var(--mark);
+}
+
+.co-identity {
+  grid-area: identity;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+
+.co-title {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.co-code {
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.co-no-class .co-title {
+  color: var(--muted);
+}
+
+.co-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-1) 6px;
+}
+
+/* Topic tags read as sentence-case labels, not as shouted codes. */
+.tag.co-topic {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.5;
+  border-color: var(--line-strong);
+}
+
+.co-facts {
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: var(--gap-1) var(--gap-3);
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  align-content: start;
+}
+
+.co-facts > div {
+  display: contents;
+}
+
+.co-facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding-top: 1px;
+}
+
+.co-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.co-facts .fact-line {
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+
+.co-meets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap-4);
+}
+
+.co-meet-type,
+.co-class {
+  color: var(--muted);
+}
+
+.co-meet-type {
+  margin-right: 2px;
+}
+
+.co-whole {
+  white-space: nowrap;
+}
+
+.co-fit {
+  font-weight: 600;
+}
+
+.co-fit-fits {
+  color: var(--ok);
+}
+
+.co-fit-clash {
+  color: var(--clash);
+}
+
+.co-fit-exam-clash {
+  color: var(--warn);
+}
+
+.co-fit-no-timetable {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.co-fit-note {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A course in the plan that overlaps something else in it. The sentence says so; red only repeats it. */
+.co-fit-own {
+  color: var(--clash);
+}
+
+.co-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+
+.co-actions .button {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.co-toggle {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.co-more::after,
+.co-filter-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.co-more[aria-expanded='true'] {
+  border-color: var(--ink);
+}
+
+.co-more[aria-expanded='true']::after,
+.co-filter-toggle[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.co-full {
+  flex-basis: 100%;
+}
+
+/* Details ------------------------------------------------------------- */
+
+.co-details-wrap {
+  margin-top: var(--gap-4);
+  min-width: 0;
+}
+
+.co-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-5);
+  padding-top: var(--gap-4);
+  border-top: 1px dashed var(--line-strong);
+  font-size: 0.92rem;
+}
+
+.co-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-5);
+  min-width: 0;
+}
+
+.co-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+
+.co-section p,
+.co-section dd,
+.co-section li {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A course code linked inside a sentence. Vertical padding on an inline box
+ * does not move the lines around it, so this only makes the link taller to tap.
+ */
+.co-section a.code {
+  padding: 12px 3px;
+  margin: 0 -3px;
+}
+
+.co-h {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  padding-bottom: var(--gap-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.co-timetable,
+.co-kv,
+.co-hours {
+  margin: 0;
+}
+
+.co-timetable dd,
+.co-kv dd,
+.co-hours dd {
+  margin: 0;
+}
+
+.co-timetable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+
+.co-timetable dt,
+.co-kv dt {
+  font-weight: 600;
+}
+
+.co-timetable ul,
+.co-clashes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.co-timetable li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0 var(--gap-2);
+}
+
+.co-clashes {
+  color: var(--clash);
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}
+
+.co-kv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+
+.co-hours {
+  display: grid;
+  gap: var(--gap-2) var(--gap-3);
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+}
+
+.co-hours dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.co-hours dd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.co-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gap-2) var(--gap-4);
+  max-width: none;
+  padding-top: var(--gap-3);
+  border-top: 1px solid var(--line);
+}
+
+.co-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* A card opened by its own link ---------------------------------------- */
+
+.co-featured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+  scroll-margin-top: var(--gap-4);
+}
+
+.co-featured > p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.co-featured-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 0 var(--gap-4) 0 var(--gap-1);
+  min-width: 0;
+}
+
+.co-featured-card .co-title {
+  font-size: 1.3rem;
+}
+
+.co-missing {
+  overflow-wrap: anywhere;
+}
+
+/* Wider screens ------------------------------------------------------- */
+
+@media (min-width: 620px) {
+  .co-filter-selects {
+    grid-template-columns: repeat(2, minmax(0, 13rem));
+  }
+
+  .co-checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) {
+  .co-summary {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'identity facts'
+      'actions facts';
+    column-gap: var(--gap-5);
+  }
+
+  .co-actions {
+    align-self: start;
+  }
+
+  .co-actions .button {
+    min-height: 36px;
+  }
+
+  .co-toggle {
+    flex: 0 1 auto;
+  }
+
+  .co-details {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gap-5);
+  }
+
+  .co-links {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A filter rail beside the list. */
+@media (min-width: 1000px) {
+  .co-layout {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    gap: var(--gap-5);
+  }
+
+  .co-filters {
+    position: sticky;
+    top: var(--gap-3);
+    max-height: calc(100vh - 2 * var(--gap-3));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .co-filter-top,
+  .co-filter-selects,
+  .co-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-field input,
+  .co-field select,
+  .button.co-filter-toggle {
+    min-height: 40px;
+  }
+}
+
+@media print {
+  .co-actions {
+    display: none;
+  }
+}

@@ -1,0 +1,151 @@
+import { useRef } from 'react';
+import { SITE, reportUrl } from './config';
+import { useCatalogue } from './hooks/useCatalogue';
+import { useHashRoute } from './hooks/useHashRoute';
+import { useRouteFocus } from './hooks/useRouteFocus';
+import { useTheme } from './hooks/useTheme';
+import type { Theme } from './hooks/useTheme';
+import { dateStamp } from './lib/format';
+import { buildHash } from './lib/route';
+import type { Route, View } from './lib/route';
+import { StoreProvider } from './state/StoreProvider';
+import { useStore } from './state/store';
+import { About } from './views/About';
+import { Courses } from './views/Courses';
+import { Planner } from './views/Planner';
+import { Quiz } from './views/Quiz';
+import { Rules } from './views/Rules';
+
+const NAV: { view: View; label: string }[] = [
+  { view: 'planner', label: 'Planner' },
+  { view: 'courses', label: 'Courses' },
+  { view: 'quiz', label: 'Quiz' },
+  { view: 'rules', label: 'Rules' },
+  { view: 'about', label: 'About' },
+];
+
+const THEME_NEXT: Record<Theme, Theme> = { auto: 'light', light: 'dark', dark: 'auto' };
+const THEME_LABEL: Record<Theme, string> = { auto: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' };
+
+function Masthead({ route }: { route: Route }) {
+  const [theme, setTheme] = useTheme();
+  return (
+    <header className="masthead">
+      <div className="title">
+        <h1>
+          <a href={buildHash('planner')}>{SITE.title}</a>
+        </h1>
+        <span className="tag">Unofficial</span>
+        <span className="muted small">
+          {SITE.acadYear} Semester {SITE.semester}
+        </span>
+      </div>
+      <nav className="nav" aria-label="Sections">
+        {NAV.map(({ view, label }) => (
+          <a key={view} href={buildHash(view)} aria-current={route.view === view ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
+        <button type="button" className="button quiet small" onClick={() => setTheme(THEME_NEXT[theme])}>
+          {THEME_LABEL[theme]}
+        </button>
+      </nav>
+    </header>
+  );
+}
+
+function Notice() {
+  return (
+    <div className="notice" role="note">
+      Unofficial. Built by a student, not by NUS or the School of Computing. Check every rule against its linked source
+      before you register. <a href={buildHash('about')}>How this site works</a>
+    </div>
+  );
+}
+
+function Footer({ route }: { route: Route }) {
+  const { catalogue, planSaved } = useStore();
+  const away = Date.now() < Date.parse(`${SITE.awayUntil}T00:00:00+08:00`);
+  return (
+    <footer className="footer">
+      <p>
+        Timetables and exam dates: NUSMods, fetched {dateStamp(catalogue.generatedAt)}. Rules: each one carries its own
+        source and the date it was read.
+      </p>
+      <p>
+        Found something wrong?{' '}
+        <a href={reportUrl(`the ${route.view} page`)} rel="noopener noreferrer" target="_blank">
+          Report an error
+        </a>
+        .
+        {away
+          ? ` The author is away until ${dateStamp(`${SITE.awayUntil}T00:00:00+08:00`)}; reports are read after that.`
+          : ''}
+      </p>
+      <p>
+        Not affiliated with, endorsed by or checked by the National University of Singapore.{' '}
+        {planSaved
+          ? 'Your plan stays in this browser.'
+          : 'This browser is not letting the site save your plan, so it lasts until you close or reload this page.'}{' '}
+        <a href={SITE.repoUrl}>Source code</a>
+      </p>
+    </footer>
+  );
+}
+
+function CurrentView({ route }: { route: Route }) {
+  switch (route.view) {
+    case 'courses':
+      return <Courses code={route.param} />;
+    case 'rules':
+      return <Rules anchor={route.param} />;
+    case 'quiz':
+      return <Quiz />;
+    case 'about':
+      return <About />;
+    default:
+      return <Planner />;
+  }
+}
+
+export function App() {
+  const route = useHashRoute();
+  const state = useCatalogue();
+  const main = useRef<HTMLElement>(null);
+  useRouteFocus(route, main);
+
+  return (
+    <>
+      <Notice />
+      <div className="shell">
+        {state.status === 'ready' ? (
+          <StoreProvider catalogue={state.catalogue} route={route}>
+            <Masthead route={route} />
+            <main id="main" ref={main}>
+              <CurrentView route={route} />
+            </main>
+            <Footer route={route} />
+          </StoreProvider>
+        ) : (
+          <>
+            <Masthead route={route} />
+            <main id="main" ref={main}>
+              {state.status === 'loading' ? (
+                <p className="muted" role="status">
+                  Loading the timetable snapshot.
+                </p>
+              ) : (
+                <div className="status clash" role="alert">
+                  <p>
+                    <strong>The timetable data did not load.</strong> {state.message} Reload the page, or check the
+                    timetable on <a href="https://nusmods.com">nusmods.com</a> directly.
+                  </p>
+                </div>
+              )}
+            </main>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

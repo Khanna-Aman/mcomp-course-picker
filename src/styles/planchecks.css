@@ -1,0 +1,28 @@
+/* Plan counts set beside sourced rules. */
+
+.pc-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pc-rows > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  padding: var(--gap-3) 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.pc-rows > li.pc-flag {
+  border-left: 3px solid var(--warn);
+  padding-left: var(--gap-3);
+}
+
+.pc-count {
+  max-width: none;
+  overflow-wrap: anywhere;
+}
